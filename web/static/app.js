@@ -7,6 +7,8 @@ const columnLabels={weight:'Вес, кг',calories:'ккал',protein:'Белк�
 const normKeys=['protein','fat','carbs'], normLetters={protein:'Б',fat:'Ж',carbs:'У'};
 const dayNames=['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'], dayShort=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
 let records=[], version=null, generation=0;
+/* The saved day before the form's date, whose nutrition the form also edits; null when there is none. */
+let prevRow=null;
 /* Trainer programs: own version and generation guard, like the entries'. */
 let programsVersion=null, programsGeneration=0, programsBusy=false, programDirty=false;
 
@@ -30,22 +32,31 @@ function normDiff(actual,target){
   label.textContent=` г к норме ${precise(target)} г${result.state==='under'?', недобор':result.state==='over'?', перебор':''}`;
   span.append(label);return span;
 }
-/* Day form: the norm under each of Б/Ж/У, and what is left or over. Hidden without a norm or nutrition. */
-function updateNormHints(){
-  const norm=form.elements.nutrition_missing.checked?null:Norms.forDate(form.elements.date.value);
+/* Day form: the norm under each of Б/Ж/У, and what is left or over. Hidden without a norm or nutrition.
+   Both nutrition sections: the day's ('') and the previous day's ('prev_'). */
+function updateNormHints(){normHints('',form.elements.date.value);normHints('prev_',prevRow?.date);}
+function normHints(prefix,date){
+  const norm=!date||form.elements[prefix+'nutrition_missing'].checked?null:Norms.forDate(date);
   for(const key of normKeys){
-    const hint=document.getElementById(key+'-norm');
+    const hint=document.getElementById(prefix+key+'-norm');
     hint.hidden=!norm;
     if(!norm){hint.textContent='';continue;}
-    const result=Norms.judge(form.elements[key].value,norm[key]);
+    const result=Norms.judge(form.elements[prefix+key].value,norm[key]);
     let text=`норма ${precise(norm[key])}\u00a0г`;
     if(result)text+=result.diff<0?` · осталось ${precise(-result.diff)}\u00a0г`:result.diff>0?` · перебор ${precise(result.diff)}\u00a0г`:' · ровно норма';
     hint.textContent=text;
   }
 }
 
-function nutritionMode(){const missing=form.elements.nutrition_missing.checked;for(const key of nutritionKeys){form.elements[key].disabled=missing;form.elements[key].required=!missing;}document.getElementById('nutrition-note').hidden=!missing;updateNormHints();}
-form.elements.nutrition_missing.addEventListener('change',nutritionMode);
+/* The previous day's section is off (fields disabled, so never validated or sent) while hidden. */
+function nutritionMode(prefix=''){
+  const missing=form.elements[prefix+'nutrition_missing'].checked, off=prefix!==''&&!prevRow;
+  for(const key of nutritionKeys){const input=form.elements[prefix+key];input.disabled=missing||off;input.required=!missing;}
+  if(prefix==='')document.getElementById('nutrition-note').hidden=!missing;
+  updateNormHints();
+}
+form.elements.nutrition_missing.addEventListener('change',()=>nutritionMode());
+form.elements.prev_nutrition_missing.addEventListener('change',()=>nutritionMode('prev_'));
 form.elements.date.value=localISO(new Date());
 function status(text,error=false){statusEl.textContent=text;statusEl.classList.toggle('error',error);statusEl.setAttribute('role',error?'alert':'status');}
 function updateWeekday(){const value=form.elements.date.value;const date=new Date(value+'T12:00:00Z');const weekday=value&&Number.isFinite(date.getTime())?new Intl.DateTimeFormat('ru-RU',{weekday:'long',timeZone:'UTC'}).format(date):'';document.getElementById('date-weekday').textContent=weekday?weekday[0].toUpperCase()+weekday.slice(1):'';}
@@ -57,7 +68,23 @@ function mode(){
   save.textContent=exists?'Сохранить изменения':'Сохранить день';
   for(const tr of document.getElementById('history').rows){const editing=tr.dataset.date===current;tr.classList.toggle('is-editing',editing);if(editing)tr.setAttribute('aria-current','true');else tr.removeAttribute('aria-current');}
 }
-function loadDay(date){const row=records.find(r=>r.date===date);for(const key of keys.slice(1))form.elements[key].value=row?row[key]:'';form.elements.nutrition_missing.checked=row?.nutrition_status===missingStatus;nutritionMode();mode();status(row?'Запись загружена. Измените поля и сохраните.':'Заполните показатели за выбранную дату.');}
+function loadDay(date){const row=records.find(r=>r.date===date);for(const key of keys.slice(1))form.elements[key].value=row?row[key]:'';form.elements.nutrition_missing.checked=row?.nutrition_status===missingStatus;nutritionMode();loadPrev();mode();status(row?'Запись загружена. Измените поля и сохраните.':'Заполните показатели за выбранную дату.');}
+/* The previous day's nutrition, so a morning save can hold today's weight and yesterday's БЖУ
+   without switching dates. Shown only when that day is saved; open while its nutrition is unknown. */
+function loadPrev(){
+  const n=Norms.dayNumber(form.elements.date.value), date=n===null?null:Norms.isoOf(n-1);
+  prevRow=records.find(r=>r.date===date)||null;
+  const details=document.getElementById('prev-day');
+  details.hidden=!prevRow;
+  if(prevRow){
+    for(const key of nutritionKeys)form.elements['prev_'+key].value=prevRow[key];
+    form.elements.prev_nutrition_missing.checked=prevRow.nutrition_status===missingStatus;
+    details.open=prevRow.nutrition_status===missingStatus;
+    const yesterday=Norms.isoOf(Norms.dayNumber(localISO(new Date()))-1);
+    document.getElementById('prev-summary').textContent=`Питание за ${date===yesterday?'вчера, ':''}${longDate(date)}`;
+  }
+  nutritionMode('prev_');
+}
 function openDay(date){
   if(tabs[0].getAttribute('aria-selected')!=='true')selectTab(tabs[0]);
   form.elements.date.value=date;loadDay(date);
@@ -152,7 +179,7 @@ async function refresh({initial=false,quiet=false}={}){
     retry.hidden=true;save.disabled=false;
     for(const id of ['chart-status','metrics-status'])document.getElementById(id).textContent='';
     if(initial&&records.some(r=>r.date===form.elements.date.value))loadDay(form.elements.date.value);
-    else if(initial)status('Можно добавить запись.');
+    else if(initial){loadPrev();status('Можно добавить запись.');}
     else if(!quiet)status('История обновлена. Введённые поля сохранены в форме.');
   }catch(error){
     const message=error instanceof TypeError?'Нет связи с сервером. Проверьте подключение.':error.message;
@@ -161,7 +188,7 @@ async function refresh({initial=false,quiet=false}={}){
   }
 }
 form.elements.date.addEventListener('input',()=>{updateWeekday();updateNormHints();});
-for(const key of normKeys)form.elements[key].addEventListener('input',updateNormHints);
+for(const key of normKeys)for(const prefix of ['','prev_'])form.elements[prefix+key].addEventListener('input',updateNormHints);
 form.elements.date.addEventListener('change',()=>loadDay(form.elements.date.value));
 document.getElementById('search').addEventListener('input',render);
 document.getElementById('retry').onclick=()=>refresh({initial:true});
@@ -170,17 +197,36 @@ document.addEventListener('visibilitychange',()=>{
   if(version!==null)refresh({quiet:true});
   if(programsVersion!==null&&!programsBusy)loadPrograms({quiet:true});
 });
+/* A record with the nutrition of one form section ('' or 'prev_'). */
+function withNutrition(record,prefix){
+  const missing=form.elements[prefix+'nutrition_missing'].checked;
+  record.nutrition_status=missing?missingStatus:trackedStatus;
+  for(const key of nutritionKeys)record[key]=missing?'':form.elements[prefix+key].value;
+  return record;
+}
+const sameValue=(a,b)=>{const x=Norms.thousandths(a),y=Norms.thousandths(b);return x!==null&&y!==null?x===y:String(a??'').trim()===String(b??'').trim();};
+const unchanged=record=>{const row=records.find(r=>r.date===record.date);return !!row&&['nutrition_status',...keys.slice(1)].every(key=>sameValue(row[key],record[key]));};
+async function put(record){
+  const data=await request('/api/entries/'+encodeURIComponent(record.date),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({entry:record,version})});
+  records=data.entries;version=data.version;return data.updated;
+}
+/* Saves the day, then the previous day's nutrition, each only if it changed: every save keeps a
+   history copy. The previous day's other fields come from the latest load, not from when it was shown. */
 form.addEventListener('submit',async event=>{
   event.preventDefault();save.disabled=true;generation++;status('Сохранение…');
-  const record=Object.fromEntries(keys.map(key=>[key,form.elements[key].value]));
-  record.nutrition_status=form.elements.nutrition_missing.checked?missingStatus:trackedStatus;
-  if(form.elements.nutrition_missing.checked)for(const key of nutritionKeys)record[key]='';
+  const done=[];
   try{
-    const data=await request('/api/entries/'+encodeURIComponent(record.date),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({entry:record,version})});
-    records=data.entries;version=data.version;render();
-    status(`${dotted(record.date)}: ${data.updated?'изменения сохранены':'запись сохранена'}.`);
-  }catch(error){status(error instanceof TypeError?'Нет связи с сервером. Проверьте подключение и повторите сохранение.':error.message,true);}
-  finally{save.disabled=version===null;}
+    const day=withNutrition(Object.fromEntries(keys.map(key=>[key,form.elements[key].value])),'');
+    const base=prevRow&&records.find(r=>r.date===prevRow.date);
+    const prev=base?withNutrition(Object.fromEntries(keys.map(key=>[key,base[key]])),'prev_'):null;
+    const writes=[day,prev].filter(record=>record&&!unchanged(record));
+    if(!writes.length){status('Изменений нет.');return;}
+    for(const record of writes)done.push(`${dotted(record.date)}: ${await put(record)?'изменения сохранены':'запись сохранена'}`);
+    render();loadPrev();status(done.join('; ')+'.');
+  }catch(error){
+    if(done.length)render();
+    status([...done,error instanceof TypeError?'Нет связи с сервером. Проверьте подключение и повторите сохранение.':error.message].join('; '),true);
+  }finally{save.disabled=version===null;}
 });
 function drawCharts(){WeightChart.draw(records);ActivityCharts.draw(records);KeyMetrics.draw(records);}
 const tabs=[document.getElementById('diary-tab'),document.getElementById('info-tab'),document.getElementById('metrics-tab'),document.getElementById('programs-tab')];

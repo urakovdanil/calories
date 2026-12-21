@@ -105,6 +105,9 @@ fieldset.nutrition{grid-template-columns:repeat(3,minmax(0,1fr))}
 .nutrition-toggle{flex-direction:row;align-items:flex-start;gap:8px}
 .nutrition-toggle input{width:20px;height:20px;flex:0 0 20px;margin:1px 0 0}
 .field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.prev-day{border-top:1px solid var(--line);margin-top:20px;padding-top:14px}
+.prev-day summary{font-size:15px;font-weight:600;color:var(--text)}
+.prev-day fieldset{border-top:0;margin-top:12px;padding-top:0}
 .norm-hint{font-size:12px;line-height:1.35;color:var(--muted);font-variant-numeric:tabular-nums}
 #save{width:100%;margin-top:22px}
 #status{min-height:44px;margin-top:12px;font-size:14px}

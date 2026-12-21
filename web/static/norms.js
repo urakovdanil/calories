@@ -58,6 +58,6 @@
     return {diff: diff / 1000, state: Math.abs(diff) * 10 > t ? (diff < 0 ? 'under' : 'over') : 'ok'};
   }
 
-  root.Norms = {set, list, forDate, versionFor, nextVersion, judge, weekday, dayNumber, isoOf};
+  root.Norms = {set, list, forDate, versionFor, nextVersion, judge, thousandths, weekday, dayNumber, isoOf};
   if (typeof module !== 'undefined') module.exports.Norms = root.Norms;
 })(globalThis);
