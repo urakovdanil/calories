@@ -153,7 +153,7 @@ function showChartTooltip(tip, host, svg, x, y, text) {
     document.getElementById('steps-empty').hidden = points.length > 0;
     document.getElementById('steps-summary').textContent = '';
     if (!points.length) return;
-    const w = Math.max(220, host.clientWidth), h = 310, left = 54, right = w - 14, top = 26, bottom = h - 56;
+    const w = Math.max(220, host.clientWidth), h = 310, left = 66, right = w - 14, top = 26, bottom = h - 56;
     const start = points[0].time - DAY / 2, end = points.at(-1).time + DAY / 2;
     const ymax = Math.max(1000, Math.ceil(Math.max(...points.map(p => p.steps)) / 5000) * 5000);
     const x = t => left + (t - start) / (end - start) * (right - left);
@@ -307,7 +307,7 @@ function showChartTooltip(tip, host, svg, x, y, text) {
       if (!response.ok) throw new Error(data.message || 'Не удалось загрузить расположение.');
       if (!Array.isArray(data.metric_order) || data.metric_order.length !== DEFAULT_ORDER.length || new Set(data.metric_order).size !== DEFAULT_ORDER.length || data.metric_order.some(id => !DEFAULT_ORDER.includes(id))) throw new Error('Сохранённое расположение не удалось прочитать.');
       order = data.metric_order;layoutVersion = data.version;loaded = true;
-      layoutStatus('Расположение загружено.');
+      layoutStatus('');
     } catch (error) {layoutStatus(error.message || 'Нет связи с сервером.', true);}
     applyOrder();
   }
@@ -403,7 +403,7 @@ function showChartTooltip(tip, host, svg, x, y, text) {
     document.getElementById('metrics-period').textContent = `${date(data.first.date)} — ${date(data.last.date)} · ${data.rows.length} записей за ${data.span} календарных дней`;
     document.getElementById('metrics-coverage').textContent = `Питание учтено: ${data.known.length} из ${data.span} дней (${percent}%). Дней с отметкой «Нет данных»: ${data.rows.filter(r => r.nutrition_status === 'missing').length}. Дат без записи: ${data.span - data.rows.length}.`;
     const progress = document.getElementById('metrics-coverage-bar');progress.max = data.span;progress.value = data.known.length;
-    function card(id, title, primary, items, note) {
+    function card(id, title, primary, items, note, pending = false) {
       const article = document.createElement('article');article.className = 'metric-card';article.dataset.metricId = id;
       const h = document.createElement('h3');h.textContent = title;
       const heading = document.createElement('div');heading.className = 'metric-heading';
@@ -426,11 +426,19 @@ function showChartTooltip(tip, host, svg, x, y, text) {
       article.ondragover = event => {if (dragged && dragged !== id && loaded && !saving) {event.preventDefault();event.dataTransfer.dropEffect = 'move';article.classList.add('drop-target');}};
       article.ondragleave = event => {if (!article.contains(event.relatedTarget)) article.classList.remove('drop-target');};
       article.ondrop = event => {event.preventDefault();const source = dragged;dragged = null;for (const item of host.children) item.classList.remove('is-dragging', 'drop-target');if (source) rearrange(source, id);};
-      const value = document.createElement('p');value.className = 'metric-value';value.textContent = primary;
-      const list = document.createElement('dl');
-      for (const [label, text] of items) {const dt = document.createElement('dt'), dd = document.createElement('dd');dt.textContent = label;dd.textContent = text;list.append(dt, dd);}
-      const detail = document.createElement('p');detail.className = 'meta';detail.textContent = note;
-      article.append(heading, value, list, detail);host.append(article);
+      const value = document.createElement('p');value.className = 'metric-value' + (pending ? ' pending' : '');value.textContent = primary;
+      article.append(heading, value);
+      if (items.length) {
+        const list = document.createElement('dl');
+        for (const [label, text] of items) {const dt = document.createElement('dt'), dd = document.createElement('dd');dt.textContent = label;dd.textContent = text;list.append(dt, dd);}
+        article.append(list);
+      }
+      if (note) {
+        const details = document.createElement('details'), summary = document.createElement('summary'), detail = document.createElement('p');
+        summary.textContent = 'Подробнее';detail.className = 'meta';detail.textContent = note;
+        details.append(summary, detail);article.append(details);
+      }
+      host.append(article);
     }
     card('weight', 'Темп изменения веса', `${signed(data.pace)} кг/нед.`, [
       ['Средний вес первых 7 дней', `${num(data.firstMean, 2)} кг`],
@@ -447,7 +455,7 @@ function showChartTooltip(tip, host, svg, x, y, text) {
       ['Дней с неполными данными', String(energy.incompleteDates)],
       ['Окно расчёта', energyPeriod]
     ];
-    const waitingNote = 'Нужны вес и известные калории за каждый из последних 56 календарных дней. Можно дополнить прошлые даты или продолжать дневник. Счётчик относится к скользящему окну, а не к обещанной дате. После сохранения полных данных оценка появится автоматически.';
+    const waitingNote = 'Нужны вес и известные калории за каждый из последних 56 календарных дней. Дополните прошлые даты или продолжайте дневник: оценка появится автоматически.';
     card('tdee', 'Индивидуальный TDEE', energy.ready ? (energy.review ? 'Проверьте исходные данные' : `≈ ${kcal(energy.tdee)} ккал/день`) : countdown,
       energy.ready ? [
         ['Средние калории в окне', `${num(energy.calories, 0)} ккал/день`],
@@ -455,16 +463,16 @@ function showChartTooltip(tip, host, svg, x, y, text) {
         ['Полных дней', String(energy.required)],
         ['Окно расчёта', energyPeriod]
       ] : readiness,
-      energy.ready ? (energy.review ? 'По записям получился неположительный расход энергии. Расчёт выполнен, но число скрыто: проверьте вес, даты и калории.' : 'Приблизительный средний расход за это окно по калориям и тренду веса. Вода, состав потерянной массы и ошибки учёта влияют на результат. Значение обновляется при каждом сохранении.') : waitingNote);
+      energy.ready ? (energy.review ? 'По записям получился неположительный расход энергии. Расчёт выполнен, но число скрыто: проверьте вес, даты и калории.' : 'Приблизительный средний расход за это окно по калориям и тренду веса. Вода, состав потерянной массы и ошибки учёта влияют на результат. Значение обновляется при каждом сохранении.') : waitingNote, !energy.ready);
     const deficitTitle = energy.ready && energy.deficit < 0 ? 'Фактический профицит' : 'Дефицит калорий';
-    card('deficit', deficitTitle, energy.ready ? (energy.review ? 'Проверьте исходные данные' : `≈ ${kcal(Math.abs(energy.deficit))} ккал/день`) : countdown,
-      energy.ready ? [
-        ['Оценка TDEE', energy.tdee === null ? '—' : `≈ ${kcal(energy.tdee)} ккал/день`],
-        ['Среднее потребление', `${num(energy.calories, 0)} ккал/день`],
-        ['Баланс', energy.deficit > 0 ? 'Дефицит' : energy.deficit < 0 ? 'Профицит' : 'Около равновесия'],
-        ['Окно расчёта', energyPeriod]
-      ] : readiness,
-      energy.ready ? 'Оценка фактического энергетического баланса за 56 дней. При росте тренда веса показывается профицит. Это не рекомендуемое ограничение калорий; целевая калорийность не изменяется автоматически.' : waitingNote);
+    // While the window fills, the TDEE tile carries the countdown; this tile only points to it.
+    if (energy.ready) card('deficit', deficitTitle, energy.review ? 'Проверьте исходные данные' : `≈ ${kcal(Math.abs(energy.deficit))} ккал/день`, [
+      ['Оценка TDEE', energy.tdee === null ? '—' : `≈ ${kcal(energy.tdee)} ккал/день`],
+      ['Среднее потребление', `${num(energy.calories, 0)} ккал/день`],
+      ['Баланс', energy.deficit > 0 ? 'Дефицит' : energy.deficit < 0 ? 'Профицит' : 'Около равновесия'],
+      ['Окно расчёта', energyPeriod]
+    ], 'Оценка фактического энергетического баланса за 56 дней. При росте тренда веса показывается профицит. Это не рекомендуемое ограничение калорий; целевая калорийность не изменяется автоматически.');
+    else card('deficit', deficitTitle, 'Появится вместе с оценкой TDEE', [], null, true);
     card('macros', 'Фактическое БЖУ', `${num(data.protein, 0)} / ${num(data.fat, 0)} / ${num(data.carbs, 0)} г`, [
       ['Белки, среднее', `${num(data.protein)} г/день`],
       ['Жиры, среднее', `${num(data.fat)} г/день`],

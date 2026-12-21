@@ -6,54 +6,60 @@
 <link rel="stylesheet" href="/app.css">
 </head>
 <body><main>
-<header><div><div class="eyebrow">Каждый день — в одном месте</div><h1>Питание и активность</h1><p>Записывайте день, следите за историей.</p></div><form method="post" action="/logout"><button type="submit">Выйти</button></form></header>
-<nav class="tabs" role="tablist" aria-label="Разделы дневника"><button id="diary-tab" role="tab" aria-selected="true" aria-controls="diary-panel" tabindex="0" type="button">Дневник</button><button id="info-tab" role="tab" aria-selected="false" aria-controls="info-panel" tabindex="-1" type="button">Инфографика</button><button id="metrics-tab" role="tab" aria-selected="false" aria-controls="metrics-panel" tabindex="-1" type="button">Ключевые метрики</button></nav>
+<header><h1>Питание и активность</h1><form method="post" action="/logout"><button type="submit">Выйти</button></form></header>
+<section class="today" aria-labelledby="today-title">
+<div class="today-head"><div><h2 id="today-title">Сегодня</h2><p id="today-state" class="meta"></p></div><button type="button" id="today-fill" class="primary" hidden>Заполнить сегодня</button></div>
+<dl id="today-stats" class="today-stats"></dl>
+</section>
+<nav class="tabs" role="tablist" aria-label="Разделы дневника"><button id="diary-tab" role="tab" aria-selected="true" aria-controls="diary-panel" tabindex="0" type="button">Дневник</button><button id="info-tab" role="tab" aria-selected="false" aria-controls="info-panel" tabindex="-1" type="button">Графики</button><button id="metrics-tab" role="tab" aria-selected="false" aria-controls="metrics-panel" tabindex="-1" type="button">Ключевые метрики</button></nav>
 <div id="diary-panel" role="tabpanel" aria-labelledby="diary-tab"><div class="layout"><section class="panel" aria-labelledby="form-title"><h2 id="form-title">Запись за день</h2><p class="meta" id="mode">Новая запись</p>
-<form id="entry"><div class="fields">
-<label class="full">Дата<input name="date" type="date" aria-describedby="date-weekday" required><span id="date-weekday" class="meta" aria-live="polite"></span></label>
-<label>Вес, кг<input name="weight" type="number" min="0.001" step="0.001" inputmode="decimal" required></label>
-<label class="full nutrition-toggle"><input name="nutrition_missing" type="checkbox" aria-describedby="nutrition-note">Нет данных о питании — ресторан или доставка</label>
-<p id="nutrition-note" class="full meta" hidden>Калории и БЖУ неизвестны. В истории будет отметка «Вероятен перебор»; значения не считаются нулевыми.</p>
-<label>Калории, ккал<input name="calories" type="number" min="0" step="0.001" inputmode="decimal" required></label>
-<label>Белки, г<input name="protein" type="number" min="0" step="0.001" inputmode="decimal" required></label>
-<label>Жиры, г<input name="fat" type="number" min="0" step="0.001" inputmode="decimal" required></label>
-<label>Углеводы, г<input name="carbs" type="number" min="0" step="0.001" inputmode="decimal" required></label>
+<form id="entry">
+<div class="form-row top">
+<label>Дата<input name="date" type="date" aria-describedby="date-weekday" required><span id="date-weekday" class="meta" aria-live="polite"></span></label>
+<label>Вес<span class="unit-input"><input name="weight" type="number" min="0.001" step="0.001" inputmode="decimal" required><span class="unit">кг</span></span></label>
+</div>
+<fieldset class="nutrition"><legend>Питание</legend>
+<label class="span-all nutrition-toggle"><input name="nutrition_missing" type="checkbox" aria-describedby="nutrition-note">Нет данных: ресторан или доставка</label>
+<p id="nutrition-note" class="span-all meta" hidden>Калории и БЖУ не заполняются и не считаются нулевыми. В истории день будет отмечен как «вероятен перебор».</p>
+<label class="span-all">Калории<span class="unit-input"><input name="calories" type="number" min="0" step="0.001" inputmode="decimal" required><span class="unit">ккал</span></span></label>
+<label>Белки<span class="unit-input"><input name="protein" type="number" min="0" step="0.001" inputmode="decimal" required><span class="unit">г</span></span></label>
+<label>Жиры<span class="unit-input"><input name="fat" type="number" min="0" step="0.001" inputmode="decimal" required><span class="unit">г</span></span></label>
+<label>Углеводы<span class="unit-input"><input name="carbs" type="number" min="0" step="0.001" inputmode="decimal" required><span class="unit">г</span></span></label>
+</fieldset>
+<fieldset class="activity"><legend>Активность</legend>
 <label>Шаги<input name="steps" type="number" min="0" step="1" inputmode="numeric" required></label>
-<label class="full">Тип тренировки<input name="training" list="training-types" maxlength="160" placeholder="Выберите или введите свой вариант" required><datalist id="training-types"><option value="Без тренировки"><option value="Силовая — грудь"><option value="Силовая — приседания и спина"><option value="Дорожка — ходьба и беговые интервалы"><option value="Силовая"><option value="Кардио"><option value="Ходьба"></datalist></label>
-</div><button class="primary" id="save" disabled>Сохранить день</button><div id="status" role="status" aria-live="polite">Загрузка истории…</div></form>
-<div class="bottom">Каждое сохранение сразу записывается в базу. Для существующей даты запись обновляется.</div></section>
-<section class="panel" aria-labelledby="history-title"><h2 id="history-title">История</h2><span class="badge" id="count">Нет записей</span><div class="toolbar"><input id="search" type="search" aria-label="Поиск по дате или тренировке" placeholder="Дата или тип тренировки"><button type="button" id="refresh">Обновить историю</button></div><div class="table-wrap"><table><thead><tr><th>Дата</th><th>кг</th><th>ккал</th><th>Б, г</th><th>Ж, г</th><th>У, г</th><th>Шаги</th><th>Тренировка</th><th>Учёт питания</th><th><span aria-label="Действия"> </span></th></tr></thead><tbody id="history"></tbody></table></div><p id="empty" class="empty">Пока нет записей. Добавьте первый день.</p><p class="bottom">Сначала новые даты. Нажмите «Изменить», чтобы открыть сохранённый день. Предыдущая версия дня сохраняется перед каждым изменением.</p></section></div>
+<label>Тренировка<input name="training" list="training-types" maxlength="160" placeholder="Выберите или введите свой вариант" required><datalist id="training-types"><option value="Без тренировки"><option value="Силовая — грудь"><option value="Силовая — приседания и спина"><option value="Дорожка — ходьба и беговые интервалы"><option value="Силовая"><option value="Кардио"><option value="Ходьба"></datalist></label>
+</fieldset>
+<button class="primary" id="save" disabled>Сохранить день</button><div id="status" role="status" aria-live="polite">Загрузка истории…</div><button type="button" id="retry" hidden>Повторить загрузку</button></form>
+</section>
+<section class="panel" aria-labelledby="history-title"><div class="section-head"><h2 id="history-title">История</h2><span class="meta" id="count">Нет записей</span></div><div class="toolbar"><input id="search" type="search" aria-label="Поиск по дате или тренировке" placeholder="Поиск по дате или тренировке"></div><div class="table-wrap"><table class="history"><thead><tr><th>Дата</th><th>Вес, кг</th><th>ккал</th><th>Б, г</th><th>Ж, г</th><th>У, г</th><th>Шаги</th><th class="text">Тренировка</th><th><span class="visually-hidden">Действия</span></th></tr></thead><tbody id="history"></tbody></table></div><p id="empty" class="empty">Пока нет записей. Добавьте первый день.</p></section></div>
 </div>
 <section id="info-panel" class="panel" role="tabpanel" aria-labelledby="info-tab" hidden>
-<div class="chart-heading"><div><h2>Динамика веса</h2><p id="weight-summary" class="meta"></p></div><button type="button" id="refresh-chart">Обновить данные</button></div>
+<h2>Динамика веса</h2><p id="weight-summary" class="meta"></p>
 <div class="chart-legend" aria-label="Легенда графика"><span><i class="swatch" aria-hidden="true"></i>Ежедневный вес</span><span><i class="swatch average" aria-hidden="true"></i>Среднее за 7 дней</span></div>
 <div id="weight-plot"><svg id="weight-svg" tabindex="0" aria-describedby="weight-detail" role="img" aria-label="График веса в килограммах по датам"></svg><div id="weight-detail" class="chart-tooltip" role="tooltip" hidden></div></div>
 <p id="weight-empty" class="empty">Нет измерений веса. Добавьте запись в дневнике.</p>
-<p class="bottom">Среднее рассчитывается за выбранную дату и шесть предыдущих календарных дней. Линия начинается после семи ежедневных измерений; при пропусках прерывается. Наведите указатель, нажмите на график для просмотра подсказки.</p>
 <section class="activity-section" aria-labelledby="steps-title">
 <h2 id="steps-title">Шаги по дням</h2><p id="steps-summary" class="meta"></p>
 <div class="chart-legend"><span><i class="swatch steps" aria-hidden="true"></i>Шаги за день</span><span><i class="swatch average" aria-hidden="true"></i>Среднее за 7 дней</span></div>
 <div id="steps-plot"><svg id="steps-svg" tabindex="0" aria-describedby="steps-detail" role="img" aria-label="Шаги по датам и среднее за семь дней"></svg><div id="steps-detail" class="chart-tooltip" role="tooltip" hidden></div></div><p id="steps-empty" class="empty">Нет данных о шагах.</p>
-<p class="bottom">Среднее за 7 дней рассчитывается только при наличии данных за каждый день. Пропуски не заменяются нулями.</p>
 </section>
 <section class="activity-section" aria-labelledby="training-title"><h2 id="training-title">Тренировки</h2><p id="training-summary" class="meta"></p>
 <div id="training-distribution" aria-label="Количество дней по типам тренировок"></div>
-<p class="bottom">Календарь занятий — нажмите на день, чтобы увидеть полный тип тренировки и шаги.</p>
 <div id="training-calendar" aria-label="Календарь тренировок"></div><p id="training-detail" aria-live="polite"></p><p id="training-empty" class="empty">Нет записей о тренировках.</p>
 </section>
+<details class="method"><summary>Как считаются средние</summary><p class="meta">Среднее за 7 дней берёт выбранную дату и шесть предыдущих календарных дней. Оно появляется, только когда есть значения за все семь дней; при пропуске линия прерывается. Пропуски не заменяются нулями.</p></details>
 <p id="chart-status" class="meta" role="status"></p>
 </section>
 <section id="metrics-panel" class="panel" role="tabpanel" aria-labelledby="metrics-tab" hidden>
-<div class="chart-heading"><div><h2>Ключевые метрики</h2><p id="metrics-period" class="meta"></p></div><button id="refresh-metrics" type="button">Обновить данные</button></div>
+<h2>Ключевые метрики</h2><p id="metrics-period" class="meta"></p>
 <p id="metrics-empty" class="empty">Нет записей. Добавьте первый день в дневнике.</p>
 <div id="metrics-content" hidden><div class="metrics-coverage"><p id="metrics-coverage"></p><progress id="metrics-coverage-bar" aria-label="Доля дней с учтённым питанием" max="1" value="0"></progress></div>
-<p class="meta">Перетащите плитку на другую плитку, чтобы поменять их местами. Расположение сохраняется автоматически.</p>
-<div class="layout-save-status"><span id="layout-status" class="meta" role="status" aria-live="polite"></span><button id="layout-retry" type="button" hidden>Загрузить сохранённый порядок</button></div>
+<div class="layout-save-status"><span class="meta">Плитки можно менять местами: перетащите или нажмите Alt+стрелку.</span><span id="layout-status" class="meta" role="status" aria-live="polite"></span><button id="layout-retry" type="button" hidden>Загрузить сохранённый порядок</button></div>
 <div id="metric-cards"></div>
-<details class="energy-method"><summary>Как появляются оценки TDEE и дефицита</summary><p class="meta">Минимум приложения — 56 подряд идущих календарных дней с весом и известными калориями; это условие расчёта, а не гарантия точности. Используется окно, заканчивающееся последней датой в дневнике. Счётчик считает даты без записи и даты без нужных значений. Новые и исправленные записи автоматически меняют счётчик и расчёт.</p><p class="meta">При заполненном окне: тренд веса определяется прямой по всем 56 измерениям; приблизительный TDEE = средние калории − 7700 × тренд веса в кг/день. Фактический дефицит = TDEE − средние калории. При отрицательном дефиците показывается профицит. Значения округлены до 50 ккал.</p><p class="meta">Коэффициент 7700 ккал/кг — грубое приближение: оно не учитывает отдельно воду, состав тела и метаболическую адаптацию. Это не модель NIH и не прогноз похудения. <a href="https://www.niddk.nih.gov/health-information/professionals/diabetes-discoveries-practice/nih-body-weight-planner" target="_blank" rel="noopener noreferrer">Ограничения простого энергетического правила — NIDDK</a>.</p></details>
-<h3>Сводка по календарным неделям</h3><p class="meta">Понедельник — воскресенье. Средние рассчитаны по доступным записям; число дней показывает полноту каждой недели. В крайних неделях часть дат может лежать вне периода дневника.</p>
+<details class="method"><summary>Как появляются оценки TDEE и дефицита</summary><p class="meta">Нужно 56 подряд идущих календарных дней с весом и известными калориями; окно заканчивается последней датой в дневнике. Это условие расчёта, а не гарантия точности.</p><p class="meta">Тренд веса — прямая по всем 56 измерениям. TDEE ≈ средние калории − 7700 × тренд веса в кг/день. Дефицит = TDEE − средние калории; при отрицательном значении показывается профицит. Значения округлены до 50 ккал.</p><p class="meta">7700 ккал/кг — грубое приближение: оно не учитывает воду, состав тела и метаболическую адаптацию. Это не прогноз похудения. <a href="https://www.niddk.nih.gov/health-information/professionals/diabetes-discoveries-practice/nih-body-weight-planner" target="_blank" rel="noopener noreferrer">Ограничения простого энергетического правила (NIDDK)</a>.</p></details>
+<h3>Сводка по неделям</h3><p class="meta">Недели с понедельника по воскресенье. В крайних неделях часть дат может быть вне дневника.</p>
 <div class="table-wrap"><table><thead><tr><th>Неделя</th><th>Записей</th><th>Вес, кг</th><th>Питание</th><th>Ккал/день*</th><th>Шагов/день</th><th>Дней с тренировкой</th></tr></thead><tbody id="metrics-weekly"></tbody></table></div>
-<p class="bottom">* Калории и БЖУ учитывают только дни с известным питанием. Дни ресторана/доставки с неизвестной калорийностью не считаются нулевыми.</p>
-<p class="bottom">Структура метрик взята из <a href="https://chatgpt.com/s/t_6adde5849af081919d82c663be3bd3fc" target="_blank" rel="noopener noreferrer">ответа о персональном расчёте питания</a>. Числа рассчитываются по сохранённой истории.</p></div><p id="metrics-status" class="meta" role="status"></p>
+<p class="footnote">* Только дни с известным питанием; дни ресторана или доставки не считаются нулевыми.</p></div><p id="metrics-status" class="meta" role="status"></p>
 </section>
 </main><script src="/weight-chart.js"></script><script src="/app.js"></script></body></html>
