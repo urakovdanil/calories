@@ -1,14 +1,14 @@
 :root{
   color-scheme:light dark;
-  /* One green identity in both themes: the dark values are the same hue, lifted. */
-  --bg:light-dark(#f3f5f1,#111814);
-  --card:light-dark(#fff,#18211c);
-  --text:light-dark(#1d2b23,#e3ebe5);
-  --muted:light-dark(#5d6c63,#9fb0a5);
-  --line:light-dark(#dae2db,#2c3a32);
-  --accent:light-dark(#22704e,#6fc79c);
-  --on:light-dark(#fff,#0e2418);
-  --tint:light-dark(#e5f0e9,#1f3328);
+  /* One blue identity in both themes: the dark values are the same hue, lifted. */
+  --bg:light-dark(#f2f5f9,#0f1520);
+  --card:light-dark(#fff,#172030);
+  --text:light-dark(#1a2638,#e2e9f3);
+  --muted:light-dark(#5a6779,#9eacc0);
+  --line:light-dark(#d8e0ea,#2a3850);
+  --accent:light-dark(#1f5fa8,#7fb0ec);
+  --on:light-dark(#fff,#0d1a2e);
+  --tint:light-dark(#e3edf8,#1c2c44);
   --warn:light-dark(#87580a,#e6b866);
   --error:light-dark(#a92d25,#ffb0a8);
   /* Rounded numerals where a number is the content; falls back to the system face. */
@@ -126,8 +126,8 @@ details p{margin-top:10px}
 .activity-section{border-top:1px solid var(--line);margin-top:32px;padding-top:28px}
 
 /* Training */
-.strength{--category:light-dark(#2f6b4c,#6fc79c)}
-.cardio{--category:light-dark(#436fa5,#a0bee6)}
+.strength{--category:light-dark(#1f5fa8,#7fb0ec)}
+.cardio{--category:light-dark(#1d7a73,#6cc8be)}
 .walking{--category:light-dark(#807227,#d4c576)}
 .other{--category:light-dark(#806291,#d1addd)}
 .rest{--category:var(--muted)}
