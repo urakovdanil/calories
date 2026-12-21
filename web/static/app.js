@@ -115,7 +115,7 @@ function renderToday(){
     if(sub){const line=document.createElement('span');line.className='today-sub';line.textContent=sub;dd.append(line);}
     group.append(dt,dd);stats.append(group);
   }
-  stat('Вес',precise(row.weight),'кг',week(weight?.average==null?'—':number(weight.average,1)+'\u00a0кг'));
+  stat('Вес',precise(row.weight),'кг',`тренд: ${weight?number(weight.trend,1)+'\u00a0кг':'—'}`);
   if(row.nutrition_status===missingStatus)stat('Калории','Нет данных','', 'ресторан или доставка','missing');
   else stat('Калории',number(row.calories),'ккал',`Б\u00a0${number(row.protein)}\u00a0г, Ж\u00a0${number(row.fat)}\u00a0г, У\u00a0${number(row.carbs)}\u00a0г`);
   const norm=row.nutrition_status===missingStatus?null:Norms.forDate(row.date);

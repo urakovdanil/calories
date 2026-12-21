@@ -34,18 +34,21 @@ function chartWindow(name, points, redraw) {
   return points.slice(a, b + 1);
 }
 
-/* Calendar-based series: a seven-day mean requires seven daily measurements. */
+/* Weight trend: an exponentially smoothed average with 10% smoothing per day (The Hacker's Diet),
+   T = T' + (1 − 0.9^Δ)(W − T'), Δ = days since the previous weigh-in, so a gap decays the old trend
+   as if the missing days had been weighed at today's value. Starts at the first weight. */
 (function (root) {
   'use strict';
-  const DAY = 86400000;
+  const DAY = 86400000, KEEP = 0.9;
   function prepare(records) {
     const points = records.map(row => ({date: row.date, time: Date.parse(row.date + 'T12:00:00Z'), weight: Number(row.weight)}))
       .filter(p => Number.isFinite(p.time) && Number.isFinite(p.weight) && p.weight > 0)
       .sort((a, b) => a.time - b.time);
-    const byDay = new Map(points.map(p => [p.time, p.weight]));
+    let trend = null, previous = null;
     return points.map(point => {
-      const week = Array.from({length: 7}, (_, i) => byDay.get(point.time - i * DAY));
-      return {...point, average: week.every(value => value !== undefined) ? week.reduce((a, b) => a + b, 0) / 7 : null};
+      trend = trend === null ? point.weight : trend + (1 - KEEP ** Math.round((point.time - previous) / DAY)) * (point.weight - trend);
+      previous = point.time;
+      return {...point, trend};
     });
   }
   function draw(records) {
@@ -62,7 +65,7 @@ function chartWindow(name, points, redraw) {
     const width = Math.max(220, container.clientWidth), height = 340;
     const left = 52, right = width - 15, top = 24, bottom = height - 62;
     svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
-    const values = points.flatMap(p => p.average === null ? [p.weight] : [p.weight, p.average]);
+    const values = points.flatMap(p => [p.weight, p.trend]);
     const low = Math.min(...values), high = Math.max(...values), padding = Math.max(.3, (high - low) * .15);
     const ymin = Math.max(0, low - padding), ymax = high + padding;
     const tmin = points[0].time - (points.length === 1 ? DAY / 2 : 0);
@@ -78,7 +81,7 @@ function chartWindow(name, points, redraw) {
       svg.append(node);
       return node;
     }
-    element('title', {}, 'Ежедневный вес и скользящее среднее за семь календарных дней');
+    element('title', {}, 'Ежедневный вес и сглаженный тренд');
     element('desc', {}, `Период: ${date(points[0].date)} — ${date(points.at(-1).date)}. Выберите дату наведением, нажатием или стрелками клавиатуры на графике.`);
     element('text', {x: left, y: 15, class: 'axis-label'}, 'Вес, кг');
     for (let i = 0; i < 5; i++) {
@@ -92,20 +95,20 @@ function chartWindow(name, points, redraw) {
       element('text', {x: x(point.time), y: bottom + 24, 'text-anchor': i === 0 ? 'start' : i === ticks - 1 ? 'end' : 'middle', class: 'axis-label'}, date(point.date).slice(0, 5));
     }
     element('text', {x: (left + right) / 2, y: height - 8, 'text-anchor': 'middle', class: 'axis-label'}, 'Дата');
-    function pathFor(key) {
+    /* The daily line breaks at a missing day; the trend is defined across gaps, so it is drawn through them. */
+    function pathFor(key, bridge) {
       let path = '', previous = null;
       for (const p of points) {
-        if (p[key] === null) { previous = null; continue; }
-        path += `${previous && p.time - previous.time === DAY ? 'L' : 'M'}${x(p.time)},${y(p[key])} `;
+        path += `${previous && (bridge || p.time - previous.time === DAY) ? 'L' : 'M'}${x(p.time)},${y(p[key])} `;
         previous = p;
       }
       return path;
     }
-    element('path', {d: pathFor('weight'), class: 'weight-daily', fill: 'none'});
-    element('path', {d: pathFor('average'), class: 'weight-average', fill: 'none'});
+    element('path', {d: pathFor('weight', false), class: 'weight-daily', fill: 'none'});
+    element('path', {d: pathFor('trend', true), class: 'weight-average', fill: 'none'});
     for (const p of points) {
       element('circle', {cx: x(p.time), cy: y(p.weight), r: 3, class: 'weight-dot'});
-      if (p.average !== null) element('circle', {cx: x(p.time), cy: y(p.average), r: 2.5, class: 'average-dot'});
+      element('circle', {cx: x(p.time), cy: y(p.trend), r: 2.5, class: 'average-dot'});
     }
     const guide = element('line', {y1: top, y2: bottom, class: 'chart-guide'});
     const marker = element('circle', {r: 5, class: 'selected-weight'});
@@ -116,8 +119,8 @@ function chartWindow(name, points, redraw) {
       const p = points[index];
       selected = index;
       svg.dataset.date = p.date;
-      svg.setAttribute('aria-label', `${date(p.date)}: ${num(p.weight)} кг; среднее за 7 дней: ${p.average === null ? 'недостаточно данных' : num(p.average) + ' кг'}`);
-      const text = `${date(p.date)}\nВес: ${num(p.weight)} кг\nСреднее за 7 дней: ${p.average === null ? 'недостаточно данных' : num(p.average) + ' кг'}`;
+      svg.setAttribute('aria-label', `${date(p.date)}: ${num(p.weight)} кг; тренд: ${num(p.trend)} кг`);
+      const text = `${date(p.date)}\nВес: ${num(p.weight)} кг\nТренд: ${num(p.trend)} кг`;
       if (show) showChartTooltip(tip, container, svg, x(p.time), y(p.weight), text);
       guide.setAttribute('x1', x(p.time)); guide.setAttribute('x2', x(p.time));
       marker.setAttribute('cx', x(p.time)); marker.setAttribute('cy', y(p.weight));
@@ -360,28 +363,61 @@ function chartWindow(name, points, redraw) {
     const values = rows.filter(row => numeric(row[field])).map(row => Number(row[field]));
     return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
   };
-  const ENERGY_DAYS = 56;
+  const hasWeight = row => numeric(row.weight) && Number(row.weight) > 0;
+  /* Least-squares line through points [{x: day, y: kg}] (gaps allowed): slope in kg/day and its
+     ≈95% margin, 2 × standard error. Daily weights carry water from day to day, so the error is
+     widened by the lag-1 autocorrelation r of the residuals, √((1 + r)/(1 − r)), r clamped to [0, 0.9]. */
+  function fitLine(points) {
+    const n = points.length;
+    if (n < 3) return null;
+    const mx = points.reduce((s, p) => s + p.x, 0) / n, my = points.reduce((s, p) => s + p.y, 0) / n;
+    let sxy = 0, sxx = 0;
+    for (const p of points) {sxy += (p.x - mx) * (p.y - my);sxx += (p.x - mx) ** 2;}
+    if (!sxx) return null;
+    const slope = sxy / sxx, residuals = points.map(p => p.y - my - slope * (p.x - mx));
+    const sse = residuals.reduce((s, e) => s + e * e, 0);
+    let lagged = 0;
+    for (let i = 1; i < n; i++) lagged += residuals[i] * residuals[i - 1];
+    const r = sse ? Math.min(0.9, Math.max(0, lagged / sse)) : 0;
+    const margin = 2 * Math.sqrt(sse / (n - 2) / sxx) * Math.sqrt((1 + r) / (1 - r));
+    return {slope, margin, n};
+  }
+  /* TDEE over the 56 calendar days ending at the latest entry. Gaps are allowed: calories are averaged
+     over tracked days only (at least 45, and 4 in each 7-day block), the weight line uses every weigh-in. */
+  const ENERGY_DAYS = 56, ENERGY_MIN_DAYS = 45, BLOCK_MIN_DAYS = 4, KCAL_PER_KG = 7700;
   function estimateEnergy(records) {
     const byDay = new Map(records.map(row => [Date.parse(row.date + 'T12:00:00Z'), row]).filter(([time]) => Number.isFinite(time)));
     if (!byDay.size) return null;
     const end = Math.max(...byDay.keys()), start = end - (ENERGY_DAYS - 1) * DAY;
     const window = Array.from({length: ENERGY_DAYS}, (_, index) => byDay.get(start + index * DAY) || null);
-    const complete = row => row && row.nutrition_status === 'tracked' && numeric(row.weight) && Number(row.weight) > 0 && numeric(row.calories) && Number(row.calories) >= 0;
+    const tracked = row => row && row.nutrition_status === 'tracked' && numeric(row.calories) && Number(row.calories) >= 0;
+    const trackedDays = window.filter(tracked).length;
+    const blocks = Array.from({length: ENERGY_DAYS / 7}, (_, b) => window.slice(b * 7, b * 7 + 7).filter(tracked).length);
+    const thinBlocks = blocks.filter(count => count < BLOCK_MIN_DAYS).length;
+    const missingStatusDays = window.filter(row => row && row.nutrition_status === 'missing').length;
     const missingDates = window.filter(row => row === null).length;
-    const incompleteDates = window.filter(row => row && !complete(row)).length;
-    const remaining = missingDates + incompleteDates;
-    const result = {required: ENERGY_DAYS, validDays: ENERGY_DAYS - remaining, remaining, missingDates, incompleteDates, start, end, ready: remaining === 0, review: false, calories: null, slope: null, tdee: null, deficit: null};
-    if (remaining) return result;
-    const weights = window.map(row => Number(row.weight));
-    const weightMean = weights.reduce((a, b) => a + b, 0) / ENERGY_DAYS;
-    const center = (ENERGY_DAYS - 1) / 2;
-    let numerator = 0, denominator = 0;
-    weights.forEach((weight, index) => {numerator += (index - center) * (weight - weightMean);denominator += (index - center) ** 2;});
-    const slope = numerator / denominator;
-    const calories = window.reduce((sum, row) => sum + Number(row.calories), 0) / ENERGY_DAYS;
+    const line = fitLine(window.flatMap((row, x) => row && hasWeight(row) ? [{x, y: Number(row.weight)}] : []));
+    const ready = trackedDays >= ENERGY_MIN_DAYS && thinBlocks === 0 && line !== null;
+    const result = {required: ENERGY_DAYS, minDays: ENERGY_MIN_DAYS, blockMin: BLOCK_MIN_DAYS, blocks: blocks.length, trackedDays, thinBlocks, missingStatusDays, missingDates,
+      start, end, ready, review: false, calories: null, slope: null, tdee: null, deficit: null, margin: null};
+    if (!ready) return result;
+    const calories = window.filter(tracked).reduce((sum, row) => sum + Number(row.calories), 0) / trackedDays;
     // Short-period energy-balance approximation, not a dynamic physiology model.
-    const deficit = -slope * 7700 || 0, tdee = calories + deficit;
-    return {...result, calories, slope, deficit, tdee: Number.isFinite(tdee) && tdee > 0 ? tdee : null, review: !Number.isFinite(tdee) || tdee <= 0};
+    const deficit = -line.slope * KCAL_PER_KG || 0, tdee = calories + deficit;
+    return {...result, calories, slope: line.slope, deficit, margin: line.margin * KCAL_PER_KG,
+      tdee: Number.isFinite(tdee) && tdee > 0 ? tdee : null, review: !Number.isFinite(tdee) || tdee <= 0};
+  }
+  /* Weight pace: the least-squares slope over the 28 days ending at the latest weigh-in, given at
+     least 10 weigh-ins spread over at least 14 days. */
+  const PACE_DAYS = 28, PACE_MIN_WEIGHINS = 10, PACE_MIN_SPAN = 14;
+  function estimatePace(rows) {
+    const weighed = rows.filter(hasWeight);
+    if (!weighed.length) return null;
+    const end = weighed.at(-1).time, start = end - (PACE_DAYS - 1) * DAY;
+    const points = weighed.filter(row => row.time >= start).map(row => ({x: (row.time - start) / DAY, y: Number(row.weight)}));
+    const result = {start, end, days: PACE_DAYS, weighIns: points.length, minWeighIns: PACE_MIN_WEIGHINS, minSpan: PACE_MIN_SPAN, perWeek: null, margin: null};
+    const line = points.length >= PACE_MIN_WEIGHINS && points.at(-1).x - points[0].x + 1 >= PACE_MIN_SPAN ? fitLine(points) : null;
+    return line ? {...result, perWeek: line.slope * 7, margin: line.margin * 7} : result;
   }
   function calculate(records) {
     const rows = records.map(row => ({...row, time: Date.parse(row.date + 'T12:00:00Z')}))
@@ -395,9 +431,7 @@ function chartWindow(name, points, redraw) {
       const days = Array.from({length: 7}, (_, i) => weighted.get(end - i * DAY)).filter(Boolean);
       return days.length === 7 ? mean(days, 'weight') : null;
     }
-    const latestMean = week(last.time), previousMean = week(last.time - 7 * DAY), firstMean = week(first.time + 6 * DAY);
-    const elapsed = (last.time - first.time) / DAY - 6;
-    const pace = firstMean !== null && latestMean !== null && elapsed > 0 ? (latestMean - firstMean) / elapsed * 7 : null;
+    const latestMean = week(last.time), previousMean = week(last.time - 7 * DAY);
     const counts = {};
     for (const row of rows) {const key = root.ActivityCharts.category(row.training)[0];counts[key] = (counts[key] || 0) + 1;}
     const weeks = new Map();
@@ -406,7 +440,7 @@ function chartWindow(name, points, redraw) {
       if (!weeks.has(monday)) weeks.set(monday, []);
       weeks.get(monday).push(row);
     }
-    return {energy: estimateEnergy(rows), rows, first, last, span, known, latestMean, previousMean, firstMean, pace, counts,
+    return {energy: estimateEnergy(rows), pace: estimatePace(rows), rows, first, last, span, known, latestMean, previousMean, counts,
       weekDelta: latestMean !== null && previousMean !== null ? latestMean - previousMean : null,
       remaining: numeric(last.weight) ? Math.max(0, Number(last.weight) - GOAL) : null,
       calories: mean(known, 'calories'), protein: mean(known, 'protein'), fat: mean(known, 'fat'), carbs: mean(known, 'carbs'), steps: mean(rows, 'steps'),
@@ -466,38 +500,44 @@ function chartWindow(name, points, redraw) {
       }
       host.append(article);
     }
-    card('weight', 'Темп изменения веса', `${signed(data.pace)} кг/нед.`, [
-      ['Средний вес первых 7 дней', `${num(data.firstMean, 2)} кг`],
+    const pace = data.pace, margin = (n, digits) => n === null ? '' : ` ± ${num(n, digits)}`;
+    card('weight', 'Темп изменения веса', `${signed(pace?.perWeek ?? null)}${margin(pace?.margin ?? null, 2)} кг/нед.`, [
+      ['Окно расчёта', pace ? `${date(iso(pace.start))} — ${date(iso(pace.end))}` : '—'],
+      ['Взвешиваний в окне', pace ? `${pace.weighIns} из ${pace.days}` : '—'],
       ['Средний вес последних 7 дней', `${num(data.latestMean, 2)} кг`],
       ['Последние 7 дней к предыдущим', `${signed(data.weekDelta)} кг`]
-    ], 'Темп — разница первого и последнего полных 7-дневных средних, делённая на время между ними. «−» означает снижение; «+» — рост. При пропусках вместо расчёта показано «—».');
+    ], 'Темп — наклон прямой по всем взвешиваниям за последние 28 дней; нужно не меньше 10 взвешиваний на отрезке от 14 дней, иначе показано «—». «±» — примерно 95% интервал с поправкой на колебания воды изо дня в день. «−» означает снижение; «+» — рост.');
     const energy = data.energy;
     const kcal = n => num(Math.round(n / 50) * 50, 0);
+    const kcalMargin = n => margin(Math.ceil(n / 10) * 10, 0);
     const energyPeriod = `${date(iso(energy.start))} — ${date(iso(energy.end))}`;
-    const countdown = `До оценки: ещё ${energy.remaining} дн. данных`;
+    const missingItem = energy.missingStatusDays ? [['Дней «Нет данных»', `${energy.missingStatusDays} — оценка может быть занижена`]] : [];
     const readiness = [
-      ['Полных дней в окне', `${energy.validDays} из ${energy.required}`],
+      ['Дней с учтённым питанием', `${energy.trackedDays} из ${energy.required} (нужно ${energy.minDays})`],
+      [`Недель, где учтено меньше ${energy.blockMin} дн.`, `${energy.thinBlocks} из ${energy.blocks}`],
+      ['Дней «Нет данных»', String(energy.missingStatusDays)],
       ['Дат без записи', String(energy.missingDates)],
-      ['Дней с неполными данными', String(energy.incompleteDates)],
       ['Окно расчёта', energyPeriod]
     ];
-    const waitingNote = 'Нужны вес и известные калории за каждый из последних 56 календарных дней. Дополните прошлые даты или продолжайте дневник: оценка появится автоматически.';
-    card('tdee', 'Индивидуальный TDEE', energy.ready ? (energy.review ? 'Проверьте исходные данные' : `≈ ${kcal(energy.tdee)} ккал/день`) : countdown,
+    const waitingNote = `Нужно не меньше ${energy.minDays} из последних ${energy.required} календарных дней с известными калориями и не меньше ${energy.blockMin} таких дней в каждой неделе окна. Дополните прошлые даты или продолжайте дневник: оценка появится автоматически.`;
+    card('tdee', 'Индивидуальный TDEE', energy.ready ? (energy.review ? 'Проверьте исходные данные' : `≈ ${kcal(energy.tdee)}${kcalMargin(energy.margin)} ккал/день`) : `Нужно больше данных: учтено ${energy.trackedDays} из ${energy.required} дн.`,
       energy.ready ? [
-        ['Средние калории в окне', `${num(energy.calories, 0)} ккал/день`],
+        ['Средние калории (учтённые дни)', `${num(energy.calories, 0)} ккал/день`],
         ['Тренд веса', `${signed(energy.slope * 7)} кг/нед.`],
-        ['Полных дней', String(energy.required)],
+        ['Учтённых дней', `${energy.trackedDays} из ${energy.required}`],
+        ...missingItem,
         ['Окно расчёта', energyPeriod]
       ] : readiness,
-      energy.ready ? (energy.review ? 'По записям получился неположительный расход энергии. Расчёт выполнен, но число скрыто: проверьте вес, даты и калории.' : 'Приблизительный средний расход за это окно по калориям и тренду веса. Вода, состав потерянной массы и ошибки учёта влияют на результат. Значение обновляется при каждом сохранении.') : waitingNote, !energy.ready);
+      energy.ready ? (energy.review ? 'По записям получился неположительный расход энергии. Расчёт выполнен, но число скрыто: проверьте вес, даты и калории.' : 'Приблизительный средний расход за это окно по калориям и тренду веса. «±» — примерно 95% интервал от разброса веса вокруг тренда; ошибки учёта калорий, вода и состав потерянной массы в него не входят. Дни «Нет данных» и даты без записи не входят в средние калории: если в эти дни был перебор, оценка занижена. Значение обновляется при каждом сохранении.') : waitingNote, !energy.ready);
     const deficitTitle = energy.ready && energy.deficit < 0 ? 'Фактический профицит' : 'Дефицит калорий';
     // While the window fills, the TDEE tile carries the countdown; this tile only points to it.
-    if (energy.ready) card('deficit', deficitTitle, energy.review ? 'Проверьте исходные данные' : `≈ ${kcal(Math.abs(energy.deficit))} ккал/день`, [
-      ['Оценка TDEE', energy.tdee === null ? '—' : `≈ ${kcal(energy.tdee)} ккал/день`],
+    if (energy.ready) card('deficit', deficitTitle, energy.review ? 'Проверьте исходные данные' : `≈ ${kcal(Math.abs(energy.deficit))}${kcalMargin(energy.margin)} ккал/день`, [
+      ['Оценка TDEE', energy.tdee === null ? '—' : `≈ ${kcal(energy.tdee)}${kcalMargin(energy.margin)} ккал/день`],
       ['Среднее потребление', `${num(energy.calories, 0)} ккал/день`],
-      ['Баланс', energy.deficit > 0 ? 'Дефицит' : energy.deficit < 0 ? 'Профицит' : 'Около равновесия'],
+      ['Баланс', Math.abs(energy.deficit) <= energy.margin ? 'Около равновесия (в пределах погрешности)' : energy.deficit > 0 ? 'Дефицит' : 'Профицит'],
+      ...missingItem,
       ['Окно расчёта', energyPeriod]
-    ], 'Оценка фактического энергетического баланса за 56 дней. При росте тренда веса показывается профицит. Это не рекомендуемое ограничение калорий; целевая калорийность не изменяется автоматически.');
+    ], 'Оценка фактического энергетического баланса за 56 дней. При росте тренда веса показывается профицит; если интервал «±» захватывает ноль — равновесие. Это не рекомендуемое ограничение калорий; целевая калорийность не изменяется автоматически.');
     else card('deficit', deficitTitle, 'Появится вместе с оценкой TDEE', [], null, true);
     card('macros', 'Фактическое БЖУ', `${num(data.protein, 0)} / ${num(data.fat, 0)} / ${num(data.carbs, 0)} г`, [
       ['Белки, среднее', `${num(data.protein)} г/день`],
@@ -525,5 +565,5 @@ function chartWindow(name, points, redraw) {
     }
   }
   root.KeyMetrics = {calculate, draw, initLayout};
-  if (typeof module !== 'undefined') module.exports.KeyMetrics = {calculate, swapOrder, estimateEnergy};
+  if (typeof module !== 'undefined') module.exports.KeyMetrics = {calculate, swapOrder, estimateEnergy, estimatePace, fitLine};
 })(globalThis);
