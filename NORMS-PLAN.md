@@ -37,7 +37,7 @@ Builds on: the diary (`entries`), the version-counter pattern (`data_version`, `
 | P4 | Where shown | Today card, history table, day form while typing | User choice |
 | P5 | Which days a version covers | The user picks a start date (default today); a version applies from it until the next version's start | Plans often start on a set day, e.g. next Monday |
 | P6 | Off-norm marking | Always show the difference; colour values more than 10% off (under/over) | Signal without noise |
-| P7 | Where programs are edited | A "Программа тренера" section on the "Ключевые метрики" tab: current grid, new-version form, list of all versions | No new tab |
+| P7 | Where programs are edited | A separate "Программа тренера" tab: current grid, new-version form, list of all versions | Started as a section on the "Ключевые метрики" tab; moved to its own tab, like "Дневник" and "Графики" |
 | P8 | Blank cells | Not allowed: all 21 numbers required | The trainer always gives all of them |
 | P9 | Same start date as an existing version | Rejected | Every start date names exactly one version |
 | P10 | Deleting a version | Allowed; a copy is kept in `program_history` | Fixes a wrong start date or a typo (delete, then save again) |

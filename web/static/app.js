@@ -183,10 +183,10 @@ form.addEventListener('submit',async event=>{
   finally{save.disabled=version===null;}
 });
 function drawCharts(){WeightChart.draw(records);ActivityCharts.draw(records);KeyMetrics.draw(records);}
-const tabs=[document.getElementById('diary-tab'),document.getElementById('info-tab'),document.getElementById('metrics-tab')];
+const tabs=[document.getElementById('diary-tab'),document.getElementById('info-tab'),document.getElementById('metrics-tab'),document.getElementById('programs-tab')];
 function selectTab(tab){for(const item of tabs){const active=item===tab;item.setAttribute('aria-selected',String(active));item.tabIndex=active?0:-1;document.getElementById(item.getAttribute('aria-controls')).hidden=!active;}drawCharts();}
 for(const tab of tabs){tab.onclick=()=>selectTab(tab);tab.onkeydown=event=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){event.preventDefault();const next=event.key==='Home'?tabs[0]:event.key==='End'?tabs.at(-1):tabs[(tabs.indexOf(tab)+(event.key==='ArrowRight'?1:tabs.length-1))%tabs.length];selectTab(next);next.focus();}};}
-/* Trainer programs ("Ключевые метрики" tab): the version in force today, every version, and the new-version form. */
+/* Trainer programs ("Программа тренера" tab): the version in force today, every version, and the new-version form. */
 const programForm=document.getElementById('program-form');
 const programInput=(day,key)=>programForm.elements[`${key}-${day}`];
 function programsStatus(text,{error=false,retry=false}={}){

@@ -8,6 +8,32 @@ function showChartTooltip(tip, host, svg, x, y, text) {
   tip.style.left = left + 'px'; tip.style.top = top + 'px';
 }
 
+/* Period slider under a chart (#<name>-range): returns the points between its two thumbs.
+   The window is kept as dates, so it survives a save; an edge left at the first or last
+   point stays pinned there when days are added. Averages come from all points, not the window. */
+const chartWindows = {};
+function chartWindow(name, points, redraw) {
+  const host = document.getElementById(name + '-range');
+  const from = host.querySelector('.range-from'), to = host.querySelector('.range-to');
+  const state = chartWindows[name] || (chartWindows[name] = {from: null, to: null});
+  const last = points.length - 1;
+  host.hidden = last < 1;
+  if (last < 1) return points;
+  let a = state.from === null ? 0 : points.findIndex(p => p.date >= state.from);
+  let b = state.to === null ? last : points.findLastIndex(p => p.date <= state.to);
+  a = Math.min(Math.max(a, 0), last - 1);
+  b = Math.min(Math.max(b, a + 1), last);
+  const label = i => points[i].date.split('-').reverse().join('.');
+  for (const input of [from, to]) input.max = last;
+  from.value = a; to.value = b;
+  from.setAttribute('aria-valuetext', label(a)); to.setAttribute('aria-valuetext', label(b));
+  from.classList.toggle('on-top', a > last / 2);
+  host.style.setProperty('--from', a / last); host.style.setProperty('--to', b / last);
+  from.oninput = () => { const i = Math.min(Number(from.value), b - 1); state.from = i === 0 ? null : points[i].date; redraw(); };
+  to.oninput = () => { const i = Math.max(Number(to.value), a + 1); state.to = i === last ? null : points[i].date; redraw(); };
+  return points.slice(a, b + 1);
+}
+
 /* Calendar-based series: a seven-day mean requires seven daily measurements. */
 (function (root) {
   'use strict';
@@ -25,7 +51,7 @@ function showChartTooltip(tip, host, svg, x, y, text) {
   function draw(records) {
     const container = document.getElementById('weight-plot');
     if (!container || container.closest('[hidden]')) return;
-    const points = prepare(records), svg = document.getElementById('weight-svg');
+    const points = chartWindow('weight', prepare(records), () => draw(records)), svg = document.getElementById('weight-svg');
     const empty = document.getElementById('weight-empty');
     const tip = document.getElementById('weight-detail'); tip.hidden = true;
     empty.hidden = points.length > 0;
@@ -148,7 +174,7 @@ function showChartTooltip(tip, host, svg, x, y, text) {
   function drawSteps(rows) {
     const host = document.getElementById('steps-plot'), svg = document.getElementById('steps-svg');
     const tip = document.getElementById('steps-detail'); tip.hidden = true;
-    const points = rows.filter(row => Number.isFinite(row.steps) && row.steps >= 0);
+    const points = chartWindow('steps', rows.filter(row => Number.isFinite(row.steps) && row.steps >= 0), () => drawSteps(rows));
     svg.replaceChildren(); svg.toggleAttribute('hidden', !points.length);
     document.getElementById('steps-empty').hidden = points.length > 0;
     document.getElementById('steps-summary').textContent = '';

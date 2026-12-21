@@ -149,6 +149,22 @@ details p{margin-top:10px}
 .steps-bar{fill:var(--accent);opacity:.3}
 .swatch.steps{border:0;background:var(--accent);opacity:.3;height:12px}
 .chart-tooltip{position:absolute;z-index:5;max-width:min(300px,calc(100% - 16px));padding:12px 14px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 18px #0002;font-size:13px;line-height:1.6;white-space:pre-line;font-variant-numeric:tabular-nums;pointer-events:none;overflow-wrap:anywhere}
+/* Period slider: two range inputs over one track; only the thumbs take the pointer.
+   Inset so the thumbs sit under the plot area (its left margin minus half a thumb). */
+.chart-range{position:relative;height:28px;margin:4px 6px 0 43px}
+#steps-range{margin-left:57px}
+.chart-range::before,.chart-range::after{content:'';position:absolute;top:12px;height:4px;border-radius:2px;pointer-events:none}
+.chart-range::before{left:9px;right:9px;background:var(--line)}
+.chart-range::after{left:calc(9px + var(--from,0)*(100% - 18px));right:calc(9px + (1 - var(--to,1))*(100% - 18px));background:var(--accent)}
+.chart-range input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;background:none;-webkit-appearance:none;appearance:none;pointer-events:none}
+.chart-range input.on-top{z-index:1}
+.chart-range input:focus-visible{outline:none}
+.chart-range input::-webkit-slider-runnable-track{height:28px;background:none}
+.chart-range input::-moz-range-track{background:none}
+.chart-range input::-webkit-slider-thumb{-webkit-appearance:none;box-sizing:border-box;width:18px;height:18px;margin-top:5px;border-radius:50%;background:var(--card);border:2px solid var(--accent);cursor:grab;pointer-events:auto}
+.chart-range input::-moz-range-thumb{box-sizing:border-box;width:18px;height:18px;border-radius:50%;background:var(--card);border:2px solid var(--accent);cursor:grab;pointer-events:auto}
+.chart-range input:focus-visible::-webkit-slider-thumb{outline:3px solid var(--accent);outline-offset:2px}
+.chart-range input:focus-visible::-moz-range-thumb{outline:3px solid var(--accent);outline-offset:2px}
 .activity-section{border-top:1px solid var(--line);margin-top:32px;padding-top:28px}
 
 /* Training */
@@ -192,8 +208,8 @@ details p{margin-top:10px}
 .metric-heading h3{flex:1;min-width:130px}
 
 /* Trainer programs */
-.programs h4{font-size:15px;margin:26px 0 8px}
-.programs h4:focus{outline:none}
+.programs h3{font-size:15px;margin:26px 0 8px}
+.programs h3:focus{outline:none}
 .programs-error{color:var(--error)}
 .program-current-meta{color:var(--text);font-weight:600;margin-top:14px}
 .program-table{width:auto;min-width:min(100%,420px)}

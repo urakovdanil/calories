@@ -12,7 +12,7 @@
 <div class="today-head"><div><h2 id="today-title">Сегодня</h2><p id="today-state" class="meta"></p></div><button type="button" id="today-fill" class="primary" hidden>Заполнить сегодня</button></div>
 <dl id="today-stats" class="today-stats"></dl>
 </section>
-<nav class="tabs" role="tablist" aria-label="Разделы дневника"><button id="diary-tab" role="tab" aria-selected="true" aria-controls="diary-panel" tabindex="0" type="button">Дневник</button><button id="info-tab" role="tab" aria-selected="false" aria-controls="info-panel" tabindex="-1" type="button">Графики</button><button id="metrics-tab" role="tab" aria-selected="false" aria-controls="metrics-panel" tabindex="-1" type="button">Ключевые метрики</button></nav>
+<nav class="tabs" role="tablist" aria-label="Разделы дневника"><button id="diary-tab" role="tab" aria-selected="true" aria-controls="diary-panel" tabindex="0" type="button">Дневник</button><button id="info-tab" role="tab" aria-selected="false" aria-controls="info-panel" tabindex="-1" type="button">Графики</button><button id="metrics-tab" role="tab" aria-selected="false" aria-controls="metrics-panel" tabindex="-1" type="button">Ключевые метрики</button><button id="programs-tab" role="tab" aria-selected="false" aria-controls="programs-panel" tabindex="-1" type="button">Программа тренера</button></nav>
 <div id="diary-panel" role="tabpanel" aria-labelledby="diary-tab"><div class="layout"><section class="panel" aria-labelledby="form-title"><h2 id="form-title">Запись за день</h2><p class="meta" id="mode">Новая запись</p>
 <form id="entry">
 <div class="form-row top">
@@ -39,11 +39,13 @@
 <h2>Динамика веса</h2><p id="weight-summary" class="meta"></p>
 <div class="chart-legend" aria-label="Легенда графика"><span><i class="swatch" aria-hidden="true"></i>Ежедневный вес</span><span><i class="swatch average" aria-hidden="true"></i>Среднее за 7 дней</span></div>
 <div id="weight-plot"><svg id="weight-svg" tabindex="0" aria-describedby="weight-detail" role="img" aria-label="График веса в килограммах по датам"></svg><div id="weight-detail" class="chart-tooltip" role="tooltip" hidden></div></div>
+<div id="weight-range" class="chart-range" role="group" aria-label="Период графика веса"><input type="range" class="range-from" min="0" step="1" aria-label="Начало периода"><input type="range" class="range-to" min="0" step="1" aria-label="Конец периода"></div>
 <p id="weight-empty" class="empty">Нет измерений веса. Добавьте запись в дневнике.</p>
 <section class="activity-section" aria-labelledby="steps-title">
 <h2 id="steps-title">Шаги по дням</h2><p id="steps-summary" class="meta"></p>
 <div class="chart-legend"><span><i class="swatch steps" aria-hidden="true"></i>Шаги за день</span><span><i class="swatch average" aria-hidden="true"></i>Среднее за 7 дней</span></div>
-<div id="steps-plot"><svg id="steps-svg" tabindex="0" aria-describedby="steps-detail" role="img" aria-label="Шаги по датам и среднее за семь дней"></svg><div id="steps-detail" class="chart-tooltip" role="tooltip" hidden></div></div><p id="steps-empty" class="empty">Нет данных о шагах.</p>
+<div id="steps-plot"><svg id="steps-svg" tabindex="0" aria-describedby="steps-detail" role="img" aria-label="Шаги по датам и среднее за семь дней"></svg><div id="steps-detail" class="chart-tooltip" role="tooltip" hidden></div></div>
+<div id="steps-range" class="chart-range" role="group" aria-label="Период графика шагов"><input type="range" class="range-from" min="0" step="1" aria-label="Начало периода"><input type="range" class="range-to" min="0" step="1" aria-label="Конец периода"></div><p id="steps-empty" class="empty">Нет данных о шагах.</p>
 </section>
 <section class="activity-section" aria-labelledby="training-title"><h2 id="training-title">Тренировки</h2><p id="training-summary" class="meta"></p>
 <div id="training-distribution" aria-label="Количество дней по типам тренировок"></div>
@@ -62,17 +64,17 @@
 <h3>Сводка по неделям</h3><p class="meta">Недели с понедельника по воскресенье. В крайних неделях часть дат может быть вне дневника.</p>
 <div class="table-wrap"><table><thead><tr><th>Неделя</th><th>Записей</th><th>Вес, кг</th><th>Питание</th><th>Ккал/день*</th><th>Шагов/день</th><th>Дней с тренировкой</th></tr></thead><tbody id="metrics-weekly"></tbody></table></div>
 <p class="footnote">* Только дни с известным питанием; дни ресторана или доставки не считаются нулевыми.</p></div><p id="metrics-status" class="meta" role="status"></p>
-<section class="activity-section programs" aria-labelledby="programs-title">
-<h3 id="programs-title">Программа тренера</h3><p class="meta">Нормы белков, жиров и углеводов на каждый день недели. Версия действует с даты начала до начала следующей версии.</p>
+</section>
+<section id="programs-panel" class="panel programs" role="tabpanel" aria-labelledby="programs-tab" hidden>
+<h2>Программа тренера</h2><p class="meta">Нормы белков, жиров и углеводов на каждый день недели. Версия действует с даты начала до начала следующей версии.</p>
 <div class="layout-save-status"><span id="programs-status" class="meta" role="status" aria-live="polite"></span><button id="programs-retry" type="button" hidden>Загрузить заново</button></div>
 <p id="program-current-meta" class="program-current-meta"></p>
 <div id="program-current-wrap" class="table-wrap" hidden><table class="program-table"><caption class="visually-hidden">Нормы действующей версии по дням недели</caption><thead><tr><th>День</th><th>Б, г</th><th>Ж, г</th><th>У, г</th></tr></thead><tbody id="program-current"></tbody></table></div>
-<h4 id="program-versions-title" tabindex="-1">Все версии</h4><ul id="program-versions" class="program-versions"></ul><p id="program-versions-empty" class="meta" hidden>Версий пока нет.</p>
-<h4>Новая версия</h4>
+<h3 id="program-versions-title" tabindex="-1">Все версии</h3><ul id="program-versions" class="program-versions"></ul><p id="program-versions-empty" class="meta" hidden>Версий пока нет.</p>
+<h3>Новая версия</h3>
 <form id="program-form"><label class="program-start">Дата начала<input name="start_date" type="date" required></label>
 <p id="program-prefill" class="meta"></p>
 <div class="table-wrap"><table class="program-table program-inputs"><caption class="visually-hidden">Нормы новой версии по дням недели</caption><thead><tr><th>День</th><th>Б, г</th><th>Ж, г</th><th>У, г</th><th><span class="visually-hidden">Копирование</span></th></tr></thead><tbody id="program-inputs"></tbody></table></div>
 <button class="primary" id="program-save" disabled>Сохранить версию</button></form>
-</section>
 </section>
 </main><script src="/weight-chart.js"></script><script src="/norms.js"></script><script src="/app.js"></script></body></html>
