@@ -1,0 +1,9 @@
+**
+!go.mod
+!go.sum
+!cmd/
+!internal/
+!web/
+**/*_test.go
+**/mocks/
+internal/app/adapter/store/e2e/

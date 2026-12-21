@@ -1,0 +1,28 @@
+services:
+  tracker:
+    image: nutrition-tracker:local
+    build: .
+    init: true
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${TRACKER_HTTP_PORT:-8765}:8765"
+    environment:
+      TRACKER_DATA_DIR: /data
+      TRACKER_HOST: 0.0.0.0
+      TRACKER_PORT: "8765"
+      TRACKER_ALLOWED_HOSTS: "${TRACKER_ALLOWED_HOSTS:-localhost,127.0.0.1,::1}"
+    volumes:
+      - tracker-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 15s
+
+volumes:
+  tracker-data:
+    external: true
+    name: "${TRACKER_VOLUME:-nutrition-tracker-data}"

@@ -1,0 +1,23 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: calorie-tracker
+    runtime: docker
+    plan: free              # spins down when idle; the first request after that takes ~1 min
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    envVars:
+      - key: LOG_LEVEL
+        value: info
+      # PORT is set by Render; the server reads it.
+      - key: SESSION_KEY
+        generateValue: true   # random HMAC key; changing it signs everyone out
+      - key: USERS
+        sync: false           # set in the dashboard: name:hash (from `make user NAME=<name>`)
+      - key: TRUSTED_PROXY_HOPS
+        value: "1"            # Render's proxy
+      - key: DATABASE_URL
+        sync: false           # postgresql://calorie_app.<ref>:<pw>@aws-….pooler.supabase.com:5432/postgres (db/setup.sql). Never another app's secret.
+      # Optional: SESSION_TTL (default 168h, renewed while active; hard limit 30 days).

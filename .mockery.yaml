@@ -1,0 +1,30 @@
+# Generates mocks for consumer-side interfaces. Run `make mocks` after changing one.
+# Mocks land in a mocks/ subfolder of the package that declares the interface.
+# Generated files are committed; do not edit them by hand.
+with-expecter: true
+issue-845-fix: true
+resolve-type-alias: false
+disable-version-string: true
+outpkg: mocks
+dir: "{{.InterfaceDir}}/mocks"
+filename: "{{.InterfaceName}}_mock.go"
+mockname: "{{.InterfaceName | firstUpper}}"
+
+packages:
+  calorie_tracker/internal/app/usecase/diary:
+    interfaces:
+      iStore:
+  calorie_tracker/internal/app/api/httpapi:
+    interfaces:
+      iDiary:
+  calorie_tracker/internal/app/adapter/store:
+    interfaces:
+      iDB:
+  # pgx interfaces the store's transactions use, generated next to the store.
+  github.com/jackc/pgx/v5:
+    config:
+      dir: "internal/app/adapter/store/mocks"
+    interfaces:
+      Tx:
+      Rows:
+      Row:
