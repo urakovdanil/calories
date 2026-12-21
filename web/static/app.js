@@ -52,6 +52,7 @@ function normHints(prefix,date){
 function nutritionMode(prefix=''){
   const missing=form.elements[prefix+'nutrition_missing'].checked, off=prefix!==''&&!prevRow;
   for(const key of nutritionKeys){const input=form.elements[prefix+key];input.disabled=missing||off;input.required=!missing;}
+  if(prefix!=='')form.elements.prev_steps.disabled=off;
   if(prefix==='')document.getElementById('nutrition-note').hidden=!missing;
   updateNormHints();
 }
@@ -69,19 +70,19 @@ function mode(){
   for(const tr of document.getElementById('history').rows){const editing=tr.dataset.date===current;tr.classList.toggle('is-editing',editing);if(editing)tr.setAttribute('aria-current','true');else tr.removeAttribute('aria-current');}
 }
 function loadDay(date){const row=records.find(r=>r.date===date);for(const key of keys.slice(1))form.elements[key].value=row?row[key]:'';form.elements.nutrition_missing.checked=row?.nutrition_status===missingStatus;nutritionMode();loadPrev();mode();status(row?'Запись загружена. Измените поля и сохраните.':'Заполните показатели за выбранную дату.');}
-/* The previous day's nutrition, so a morning save can hold today's weight and yesterday's БЖУ
-   without switching dates. Shown only when that day is saved; open while its nutrition is unknown. */
+/* The previous day's nutrition and steps, so a morning save can hold today's weight and yesterday's
+   БЖУ and steps without switching dates. Shown only when that day is saved; open while its nutrition is unknown. */
 function loadPrev(){
   const n=Norms.dayNumber(form.elements.date.value), date=n===null?null:Norms.isoOf(n-1);
   prevRow=records.find(r=>r.date===date)||null;
   const details=document.getElementById('prev-day');
   details.hidden=!prevRow;
   if(prevRow){
-    for(const key of nutritionKeys)form.elements['prev_'+key].value=prevRow[key];
+    for(const key of [...nutritionKeys,'steps'])form.elements['prev_'+key].value=prevRow[key];
     form.elements.prev_nutrition_missing.checked=prevRow.nutrition_status===missingStatus;
     details.open=prevRow.nutrition_status===missingStatus;
     const yesterday=Norms.isoOf(Norms.dayNumber(localISO(new Date()))-1);
-    document.getElementById('prev-summary').textContent=`Питание за ${date===yesterday?'вчера, ':''}${longDate(date)}`;
+    document.getElementById('prev-summary').textContent=`Питание и шаги за ${date===yesterday?'вчера, ':''}${longDate(date)}`;
   }
   nutritionMode('prev_');
 }
@@ -210,7 +211,7 @@ async function put(record){
   const data=await request('/api/entries/'+encodeURIComponent(record.date),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({entry:record,version})});
   records=data.entries;version=data.version;return data.updated;
 }
-/* Saves the day, then the previous day's nutrition, each only if it changed: every save keeps a
+/* Saves the day, then the previous day's nutrition and steps, each only if it changed: every save keeps a
    history copy. The previous day's other fields come from the latest load, not from when it was shown. */
 form.addEventListener('submit',async event=>{
   event.preventDefault();save.disabled=true;generation++;status('Сохранение…');
@@ -218,7 +219,7 @@ form.addEventListener('submit',async event=>{
   try{
     const day=withNutrition(Object.fromEntries(keys.map(key=>[key,form.elements[key].value])),'');
     const base=prevRow&&records.find(r=>r.date===prevRow.date);
-    const prev=base?withNutrition(Object.fromEntries(keys.map(key=>[key,base[key]])),'prev_'):null;
+    const prev=base?withNutrition(Object.fromEntries(keys.map(key=>[key,key==='steps'?form.elements.prev_steps.value:base[key]])),'prev_'):null;
     const writes=[day,prev].filter(record=>record&&!unchanged(record));
     if(!writes.length){status('Изменений нет.');return;}
     for(const record of writes)done.push(`${dotted(record.date)}: ${await put(record)?'изменения сохранены':'запись сохранена'}`);
