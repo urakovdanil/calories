@@ -10,6 +10,8 @@
   --on:light-dark(#fff,#0d1a2e);
   --tint:light-dark(#e3edf8,#1c2c44);
   --warn:light-dark(#87580a,#e6b866);
+  /* Under the trainer's norm by more than 10%; over uses --warn, like "вероятен перебор". */
+  --under:light-dark(#7a3fa0,#d2a8f0);
   --error:light-dark(#a92d25,#ffb0a8);
   /* Rounded numerals where a number is the content; falls back to the system face. */
   --num:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;
@@ -57,7 +59,7 @@ a{color:var(--accent)}
 .today-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
 .today-head h2{font-size:17px;margin:0}
 .today-head p{margin:2px 0 0}
-.today-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:16px 0 0}
+.today-stats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin:16px 0 0}
 .today-stats>div{padding:2px 20px;border-left:1px solid var(--line);min-width:0}
 .today-stats>div:first-child{padding-left:0;border-left:0}
 .today-stats dt{font-size:14px;color:var(--muted)}
@@ -67,6 +69,16 @@ a{color:var(--accent)}
 .today-value small{font-size:15px;font-weight:500;color:var(--muted);margin-left:4px}
 .today-sub{display:block;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .today-value.missing{font-size:19px;padding-top:6px;color:var(--warn)}
+.norm-lines{display:grid;gap:1px;padding-top:4px;font:500 15px/1.45 var(--num);font-variant-numeric:tabular-nums}
+.norm-line{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.norm-line b{color:var(--muted);font-weight:600;min-width:1.1em}
+.norm-line .norm-diff{display:inline;font-size:13px}
+
+/* Difference from the trainer's norm: muted within 10%, coloured beyond. */
+.norm-diff{display:block;font-size:12px;color:var(--muted)}
+.norm-diff.inline{display:inline}
+.norm-diff.under{color:var(--under);font-weight:600}
+.norm-diff.over{color:var(--warn);font-weight:600}
 
 /* Tabs: underlined navigation, so they don't look like the action buttons. */
 .tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:22px;border-bottom:1px solid var(--line)}
@@ -92,6 +104,8 @@ fieldset.nutrition{grid-template-columns:repeat(3,minmax(0,1fr))}
 .unit{position:absolute;right:11px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--muted);pointer-events:none}
 .nutrition-toggle{flex-direction:row;align-items:flex-start;gap:8px}
 .nutrition-toggle input{width:20px;height:20px;flex:0 0 20px;margin:1px 0 0}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.norm-hint{font-size:12px;line-height:1.35;color:var(--muted);font-variant-numeric:tabular-nums}
 #save{width:100%;margin-top:22px}
 #status{min-height:44px;margin-top:12px;font-size:14px}
 #status.error{color:var(--error)}
@@ -177,11 +191,31 @@ details p{margin-top:10px}
 .metric-heading{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
 .metric-heading h3{flex:1;min-width:130px}
 
+/* Trainer programs */
+.programs h4{font-size:15px;margin:26px 0 8px}
+.programs h4:focus{outline:none}
+.programs-error{color:var(--error)}
+.program-current-meta{color:var(--text);font-weight:600;margin-top:14px}
+.program-table{width:auto;min-width:min(100%,420px)}
+.program-table th[scope=row]{text-align:left;font-size:14px;color:var(--text);font-weight:500}
+.program-table tr.is-today th,.program-table tr.is-today td{background:var(--tint)}
+.program-table tr.is-today th{box-shadow:inset 3px 0 var(--accent)}
+.program-inputs td{padding:6px}
+.program-inputs input{width:88px;padding:8px 10px;text-align:right}
+.program-inputs td button{padding:6px 10px;white-space:nowrap}
+.program-versions{list-style:none;padding:0;margin:0;display:grid;gap:8px;max-width:620px}
+.program-versions li{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:10px 12px 10px 16px;border:1px solid var(--line);border-radius:10px}
+.program-range{flex:1;min-width:150px;font-variant-numeric:tabular-nums}
+.badge{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--tint);color:var(--accent)}
+.badge.planned{background:none;border:1px solid var(--line);color:var(--muted)}
+.program-start{max-width:220px}
+#program-save{margin-top:16px}
+
 @media(max-width:850px){
   .layout{grid-template-columns:1fr}
   main{padding:20px 14px 48px}
   .panel{padding:20px}
-  .today-stats{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:18px}
+  .today-stats{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));row-gap:18px}
   .today-stats>div:nth-child(odd){padding-left:0;border-left:0}
 }
 @media(max-width:760px){

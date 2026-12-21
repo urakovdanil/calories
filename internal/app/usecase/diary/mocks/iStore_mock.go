@@ -22,6 +22,102 @@ func (_m *IStore) EXPECT() *IStore_Expecter {
 	return &IStore_Expecter{mock: &_m.Mock}
 }
 
+// CreateProgram provides a mock function with given fields: ctx, p, expected
+func (_m *IStore) CreateProgram(ctx context.Context, p diary.Program, expected int64) error {
+	ret := _m.Called(ctx, p, expected)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CreateProgram")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func(context.Context, diary.Program, int64) error); ok {
+		r0 = rf(ctx, p, expected)
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
+}
+
+// IStore_CreateProgram_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CreateProgram'
+type IStore_CreateProgram_Call struct {
+	*mock.Call
+}
+
+// CreateProgram is a helper method to define mock.On call
+//   - ctx context.Context
+//   - p diary.Program
+//   - expected int64
+func (_e *IStore_Expecter) CreateProgram(ctx interface{}, p interface{}, expected interface{}) *IStore_CreateProgram_Call {
+	return &IStore_CreateProgram_Call{Call: _e.mock.On("CreateProgram", ctx, p, expected)}
+}
+
+func (_c *IStore_CreateProgram_Call) Run(run func(ctx context.Context, p diary.Program, expected int64)) *IStore_CreateProgram_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(diary.Program), args[2].(int64))
+	})
+	return _c
+}
+
+func (_c *IStore_CreateProgram_Call) Return(_a0 error) *IStore_CreateProgram_Call {
+	_c.Call.Return(_a0)
+	return _c
+}
+
+func (_c *IStore_CreateProgram_Call) RunAndReturn(run func(context.Context, diary.Program, int64) error) *IStore_CreateProgram_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// DeleteProgram provides a mock function with given fields: ctx, startDate, expected
+func (_m *IStore) DeleteProgram(ctx context.Context, startDate string, expected int64) error {
+	ret := _m.Called(ctx, startDate, expected)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeleteProgram")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func(context.Context, string, int64) error); ok {
+		r0 = rf(ctx, startDate, expected)
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
+}
+
+// IStore_DeleteProgram_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeleteProgram'
+type IStore_DeleteProgram_Call struct {
+	*mock.Call
+}
+
+// DeleteProgram is a helper method to define mock.On call
+//   - ctx context.Context
+//   - startDate string
+//   - expected int64
+func (_e *IStore_Expecter) DeleteProgram(ctx interface{}, startDate interface{}, expected interface{}) *IStore_DeleteProgram_Call {
+	return &IStore_DeleteProgram_Call{Call: _e.mock.On("DeleteProgram", ctx, startDate, expected)}
+}
+
+func (_c *IStore_DeleteProgram_Call) Run(run func(ctx context.Context, startDate string, expected int64)) *IStore_DeleteProgram_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string), args[2].(int64))
+	})
+	return _c
+}
+
+func (_c *IStore_DeleteProgram_Call) Return(_a0 error) *IStore_DeleteProgram_Call {
+	_c.Call.Return(_a0)
+	return _c
+}
+
+func (_c *IStore_DeleteProgram_Call) RunAndReturn(run func(context.Context, string, int64) error) *IStore_DeleteProgram_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetPreferences provides a mock function with given fields: ctx
 func (_m *IStore) GetPreferences(ctx context.Context) (diary.Preferences, error) {
 	ret := _m.Called(ctx)
@@ -178,6 +274,62 @@ func (_c *IStore_ListEntries_Call) Return(_a0 diary.Snapshot, _a1 error) *IStore
 }
 
 func (_c *IStore_ListEntries_Call) RunAndReturn(run func(context.Context) (diary.Snapshot, error)) *IStore_ListEntries_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ListPrograms provides a mock function with given fields: ctx
+func (_m *IStore) ListPrograms(ctx context.Context) (diary.Programs, error) {
+	ret := _m.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListPrograms")
+	}
+
+	var r0 diary.Programs
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context) (diary.Programs, error)); ok {
+		return rf(ctx)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context) diary.Programs); ok {
+		r0 = rf(ctx)
+	} else {
+		r0 = ret.Get(0).(diary.Programs)
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = rf(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// IStore_ListPrograms_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListPrograms'
+type IStore_ListPrograms_Call struct {
+	*mock.Call
+}
+
+// ListPrograms is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *IStore_Expecter) ListPrograms(ctx interface{}) *IStore_ListPrograms_Call {
+	return &IStore_ListPrograms_Call{Call: _e.mock.On("ListPrograms", ctx)}
+}
+
+func (_c *IStore_ListPrograms_Call) Run(run func(ctx context.Context)) *IStore_ListPrograms_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context))
+	})
+	return _c
+}
+
+func (_c *IStore_ListPrograms_Call) Return(_a0 diary.Programs, _a1 error) *IStore_ListPrograms_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *IStore_ListPrograms_Call) RunAndReturn(run func(context.Context) (diary.Programs, error)) *IStore_ListPrograms_Call {
 	_c.Call.Return(run)
 	return _c
 }

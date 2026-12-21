@@ -13,6 +13,8 @@ var (
 	ErrConflict = errors.New("conflict")
 	// ErrNotFound: the row asked for does not exist.
 	ErrNotFound = errors.New("not found")
+	// ErrAlreadyExists: a row with the same key is already there.
+	ErrAlreadyExists = errors.New("already exists")
 )
 
 // ValidationError is an ErrInvalidInput whose text is shown to the user as is.

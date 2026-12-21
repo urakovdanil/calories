@@ -22,6 +22,122 @@ func (_m *IDiary) EXPECT() *IDiary_Expecter {
 	return &IDiary_Expecter{mock: &_m.Mock}
 }
 
+// CreateProgram provides a mock function with given fields: ctx, in, version
+func (_m *IDiary) CreateProgram(ctx context.Context, in diary.ProgramInput, version int64) (diary.Programs, error) {
+	ret := _m.Called(ctx, in, version)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CreateProgram")
+	}
+
+	var r0 diary.Programs
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context, diary.ProgramInput, int64) (diary.Programs, error)); ok {
+		return rf(ctx, in, version)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context, diary.ProgramInput, int64) diary.Programs); ok {
+		r0 = rf(ctx, in, version)
+	} else {
+		r0 = ret.Get(0).(diary.Programs)
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context, diary.ProgramInput, int64) error); ok {
+		r1 = rf(ctx, in, version)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// IDiary_CreateProgram_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CreateProgram'
+type IDiary_CreateProgram_Call struct {
+	*mock.Call
+}
+
+// CreateProgram is a helper method to define mock.On call
+//   - ctx context.Context
+//   - in diary.ProgramInput
+//   - version int64
+func (_e *IDiary_Expecter) CreateProgram(ctx interface{}, in interface{}, version interface{}) *IDiary_CreateProgram_Call {
+	return &IDiary_CreateProgram_Call{Call: _e.mock.On("CreateProgram", ctx, in, version)}
+}
+
+func (_c *IDiary_CreateProgram_Call) Run(run func(ctx context.Context, in diary.ProgramInput, version int64)) *IDiary_CreateProgram_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(diary.ProgramInput), args[2].(int64))
+	})
+	return _c
+}
+
+func (_c *IDiary_CreateProgram_Call) Return(_a0 diary.Programs, _a1 error) *IDiary_CreateProgram_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *IDiary_CreateProgram_Call) RunAndReturn(run func(context.Context, diary.ProgramInput, int64) (diary.Programs, error)) *IDiary_CreateProgram_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// DeleteProgram provides a mock function with given fields: ctx, startDate, version
+func (_m *IDiary) DeleteProgram(ctx context.Context, startDate string, version int64) (diary.Programs, error) {
+	ret := _m.Called(ctx, startDate, version)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeleteProgram")
+	}
+
+	var r0 diary.Programs
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context, string, int64) (diary.Programs, error)); ok {
+		return rf(ctx, startDate, version)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context, string, int64) diary.Programs); ok {
+		r0 = rf(ctx, startDate, version)
+	} else {
+		r0 = ret.Get(0).(diary.Programs)
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context, string, int64) error); ok {
+		r1 = rf(ctx, startDate, version)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// IDiary_DeleteProgram_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeleteProgram'
+type IDiary_DeleteProgram_Call struct {
+	*mock.Call
+}
+
+// DeleteProgram is a helper method to define mock.On call
+//   - ctx context.Context
+//   - startDate string
+//   - version int64
+func (_e *IDiary_Expecter) DeleteProgram(ctx interface{}, startDate interface{}, version interface{}) *IDiary_DeleteProgram_Call {
+	return &IDiary_DeleteProgram_Call{Call: _e.mock.On("DeleteProgram", ctx, startDate, version)}
+}
+
+func (_c *IDiary_DeleteProgram_Call) Run(run func(ctx context.Context, startDate string, version int64)) *IDiary_DeleteProgram_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string), args[2].(int64))
+	})
+	return _c
+}
+
+func (_c *IDiary_DeleteProgram_Call) Return(_a0 diary.Programs, _a1 error) *IDiary_DeleteProgram_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *IDiary_DeleteProgram_Call) RunAndReturn(run func(context.Context, string, int64) (diary.Programs, error)) *IDiary_DeleteProgram_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // List provides a mock function with given fields: ctx
 func (_m *IDiary) List(ctx context.Context) (diary.Snapshot, error) {
 	ret := _m.Called(ctx)
@@ -130,6 +246,62 @@ func (_c *IDiary_Preferences_Call) Return(_a0 diary.Preferences, _a1 error) *IDi
 }
 
 func (_c *IDiary_Preferences_Call) RunAndReturn(run func(context.Context) (diary.Preferences, error)) *IDiary_Preferences_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Programs provides a mock function with given fields: ctx
+func (_m *IDiary) Programs(ctx context.Context) (diary.Programs, error) {
+	ret := _m.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Programs")
+	}
+
+	var r0 diary.Programs
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context) (diary.Programs, error)); ok {
+		return rf(ctx)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context) diary.Programs); ok {
+		r0 = rf(ctx)
+	} else {
+		r0 = ret.Get(0).(diary.Programs)
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = rf(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// IDiary_Programs_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Programs'
+type IDiary_Programs_Call struct {
+	*mock.Call
+}
+
+// Programs is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *IDiary_Expecter) Programs(ctx interface{}) *IDiary_Programs_Call {
+	return &IDiary_Programs_Call{Call: _e.mock.On("Programs", ctx)}
+}
+
+func (_c *IDiary_Programs_Call) Run(run func(ctx context.Context)) *IDiary_Programs_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context))
+	})
+	return _c
+}
+
+func (_c *IDiary_Programs_Call) Return(_a0 diary.Programs, _a1 error) *IDiary_Programs_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *IDiary_Programs_Call) RunAndReturn(run func(context.Context) (diary.Programs, error)) *IDiary_Programs_Call {
 	_c.Call.Return(run)
 	return _c
 }

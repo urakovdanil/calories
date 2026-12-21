@@ -16,6 +16,9 @@ type iDiary interface {
 	Save(ctx context.Context, in diary.EntryInput, version int64) (diary.Snapshot, bool, error)
 	Preferences(ctx context.Context) (diary.Preferences, error)
 	SavePreferences(ctx context.Context, order []string, version int64) (diary.Preferences, error)
+	Programs(ctx context.Context) (diary.Programs, error)
+	CreateProgram(ctx context.Context, in diary.ProgramInput, version int64) (diary.Programs, error)
+	DeleteProgram(ctx context.Context, startDate string, version int64) (diary.Programs, error)
 }
 
 type diaryAPI struct {
@@ -23,7 +26,8 @@ type diaryAPI struct {
 	log *slog.Logger
 }
 
-// maxBody bounds every JSON request: one entry or one tile order.
+// maxBody bounds every JSON request: one entry, one tile order or one
+// program.
 const maxBody = 8 << 10
 
 type entriesResponse struct {
@@ -124,6 +128,10 @@ func (a *diaryAPI) fail(w http.ResponseWriter, r *http.Request, err error, confl
 		jsonError(w, http.StatusBadRequest, "invalid_input", invalid.Msg)
 	case errors.Is(err, entity.ErrConflict) && conflict != "":
 		jsonError(w, http.StatusConflict, "conflict", conflict)
+	case errors.Is(err, entity.ErrAlreadyExists):
+		jsonError(w, http.StatusConflict, "already_exists", "Запись с такой датой уже есть. Обновите страницу и проверьте данные.")
+	case errors.Is(err, entity.ErrNotFound):
+		jsonError(w, http.StatusNotFound, "not_found", "Запись не найдена: возможно, её уже удалили в другом окне. Обновите страницу.")
 	default:
 		a.log.Error("request failed", "path", r.URL.Path, "err", err)
 		jsonError(w, http.StatusInternalServerError, "internal", "Не удалось выполнить запрос. Попробуйте ещё раз.")

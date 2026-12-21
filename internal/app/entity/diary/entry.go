@@ -48,12 +48,8 @@ var decimalRe = regexp.MustCompile(`^([0-9]+)(?:\.([0-9]+))?$`)
 // NewEntry checks in and returns the entry with its numbers normalised. A
 // broken rule gives an entity.ValidationError with the message for the user.
 func NewEntry(in EntryInput) (Entry, error) {
-	d, err := time.Parse(time.DateOnly, in.Date)
-	if err != nil {
-		return Entry{}, entity.Invalid("Укажите корректную дату.")
-	}
-	if d.Format(time.DateOnly) != in.Date {
-		return Entry{}, entity.Invalid("Дата должна иметь формат ГГГГ-ММ-ДД.")
+	if err := CheckDate(in.Date); err != nil {
+		return Entry{}, err
 	}
 	out := Entry{Date: in.Date, Status: in.Status}
 	if out.Status == "" {
@@ -92,37 +88,73 @@ func NewEntry(in EntryInput) (Entry, error) {
 	return out, nil
 }
 
+// CheckDate fails unless s is a calendar date written YYYY-MM-DD.
+func CheckDate(s string) error {
+	d, err := time.Parse(time.DateOnly, s)
+	if err != nil {
+		return entity.Invalid("Укажите корректную дату.")
+	}
+	if d.Format(time.DateOnly) != s {
+		return entity.Invalid("Дата должна иметь формат ГГГГ-ММ-ДД.")
+	}
+	return nil
+}
+
 // normalize checks one number of the entry and returns it without leading
 // zeros and trailing fraction zeros.
 func normalize(name, raw string) (string, error) {
+	v, fault := parseDecimal(raw)
+	switch fault {
+	case decimalMalformed:
+		return "", entity.Invalid("Заполните все числовые поля.")
+	case decimalTooPrecise:
+		return "", entity.Invalid("Допустимо не более трёх знаков после запятой.")
+	case decimalTooLarge:
+		return "", entity.Invalid("Проверьте значения. Шаги должны быть целым числом.")
+	}
+	if name == "weight" && v == "0" {
+		return "", entity.Invalid("Вес должен быть больше нуля, остальные значения — неотрицательными.")
+	}
+	if name == "steps" && strings.Contains(v, ".") {
+		return "", entity.Invalid("Проверьте значения. Шаги должны быть целым числом.")
+	}
+	return v, nil
+}
+
+// decimalFault is the rule a number broke, so each caller can word it.
+type decimalFault int
+
+const (
+	decimalOK         decimalFault = iota
+	decimalMalformed               // empty, negative or not a plain decimal
+	decimalTooPrecise              // more than 3 fraction digits
+	decimalTooLarge                // over 10 000 000 (a typo guard)
+)
+
+// parseDecimal reads a non-negative decimal ("," or "." as the point) and
+// returns it without leading zeros and trailing fraction zeros.
+func parseDecimal(raw string) (string, decimalFault) {
 	s := strings.ReplaceAll(strings.TrimSpace(raw), ",", ".")
 	m := decimalRe.FindStringSubmatch(s)
 	if m == nil {
-		return "", entity.Invalid("Заполните все числовые поля.")
+		return "", decimalMalformed
 	}
 	whole, frac := strings.TrimLeft(m[1], "0"), m[2]
 	if len(frac) > 3 {
-		return "", entity.Invalid("Допустимо не более трёх знаков после запятой.")
+		return "", decimalTooPrecise
 	}
 	frac = strings.TrimRight(frac, "0")
 	if whole == "" {
 		whole = "0"
 	}
-	if name == "weight" && whole == "0" && frac == "" {
-		return "", entity.Invalid("Вес должен быть больше нуля, остальные значения — неотрицательными.")
-	}
-	// At most 10 000 000 (a typo guard): whole has no leading zeros, so its
-	// length orders it.
+	// whole has no leading zeros, so its length orders it.
 	if len(whole) > 8 || len(whole) == 8 && (whole > "10000000" || frac != "") {
-		return "", entity.Invalid("Проверьте значения. Шаги должны быть целым числом.")
-	}
-	if name == "steps" && frac != "" {
-		return "", entity.Invalid("Проверьте значения. Шаги должны быть целым числом.")
+		return "", decimalTooLarge
 	}
 	if frac == "" {
-		return whole, nil
+		return whole, decimalOK
 	}
-	return whole + "." + frac, nil
+	return whole + "." + frac, decimalOK
 }
 
 // Snapshot is the whole diary at one version, newest date first.

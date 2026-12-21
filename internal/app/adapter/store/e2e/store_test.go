@@ -80,7 +80,7 @@ func TestMigrationsSecureEveryTable(t *testing.T) {
 
 	var version int
 	require.NoError(t, e.raw.QueryRow(ctx, `select max(version) from migrations`).Scan(&version))
-	require.Equal(t, 1, version)
+	require.Equal(t, 2, version)
 }
 
 func TestConstraintsRefuseBadRows(t *testing.T) {
@@ -90,10 +90,14 @@ func TestConstraintsRefuseBadRows(t *testing.T) {
 		"tracked without calories": `insert into entries (date, weight, steps, training, nutrition_status) values ('2026-01-01', 1, 1, 'x', 'tracked')`,
 		"missing with calories": `insert into entries (date, weight, calories, steps, training, nutrition_status)
 			values ('2026-01-01', 1, 5, 1, 'x', 'missing')`,
-		"zero weight":        `insert into entries (date, weight, steps, training, nutrition_status) values ('2026-01-01', 0, 1, 'x', 'missing')`,
-		"pipe":               `insert into entries (date, weight, steps, training, nutrition_status) values ('2026-01-01', 1, 1, 'a|b', 'missing')`,
-		"unknown status":     `insert into entries (date, weight, steps, training, nutrition_status) values ('2026-01-01', 1, 1, 'x', 'maybe')`,
-		"second version row": `insert into data_version values (2, 0)`,
+		"zero weight":              `insert into entries (date, weight, steps, training, nutrition_status) values ('2026-01-01', 0, 1, 'x', 'missing')`,
+		"pipe":                     `insert into entries (date, weight, steps, training, nutrition_status) values ('2026-01-01', 1, 1, 'a|b', 'missing')`,
+		"unknown status":           `insert into entries (date, weight, steps, training, nutrition_status) values ('2026-01-01', 1, 1, 'x', 'maybe')`,
+		"second version row":       `insert into data_version values (2, 0)`,
+		"norms not an array":       `insert into programs (start_date, norms) values ('2026-01-01', '{}')`,
+		"six days of norms":        `insert into programs (start_date, norms) values ('2026-01-01', '[{},{},{},{},{},{}]')`,
+		"second program row":       `insert into program_version values (2, 0)`,
+		"negative program version": `update program_version set version = -1`,
 	} {
 		_, err := e.raw.Exec(ctx, sql)
 		require.Error(t, err, name)
@@ -216,4 +220,77 @@ func TestPreferences(t *testing.T) {
 	p, err = e.store.GetPreferences(ctx)
 	require.NoError(t, err)
 	require.Equal(t, diary.Preferences{MetricOrder: order, Version: 1}, p)
+}
+
+func week(protein string) []diary.DayNorm {
+	days := make([]diary.DayNorm, diary.WeekDays)
+	for i := range days {
+		days[i] = diary.DayNorm{Protein: protein, Fat: "70.5", Carbs: "250"}
+	}
+	days[6].Carbs = "0.001"
+	return days
+}
+
+func TestPrograms(t *testing.T) {
+	e := newEnv(t, "t_programs")
+	ctx := context.Background()
+	first := diary.Program{StartDate: "2026-12-15", Days: week("160")}
+	second := diary.Program{StartDate: "2026-12-22", Days: week("180")}
+
+	ps, err := e.store.ListPrograms(ctx)
+	require.NoError(t, err)
+	require.Equal(t, diary.Programs{List: []diary.Program{}, Version: 0}, ps)
+
+	require.NoError(t, e.store.CreateProgram(ctx, second, 0))
+	require.NoError(t, e.store.CreateProgram(ctx, first, 1))
+	require.ErrorIs(t, e.store.CreateProgram(ctx, first, 1), entity.ErrConflict, "a create based on an old version")
+
+	err = e.store.CreateProgram(ctx, diary.Program{StartDate: "2026-12-22", Days: week("1")}, 2)
+	require.ErrorIs(t, err, entity.ErrAlreadyExists)
+	ps, err = e.store.ListPrograms(ctx)
+	require.NoError(t, err)
+	require.Equal(t, diary.Programs{List: []diary.Program{first, second}, Version: 2}, ps,
+		"oldest first, exact decimals back; the refused duplicate left the version unchanged")
+
+	require.ErrorIs(t, e.store.DeleteProgram(ctx, "2026-12-01", 2), entity.ErrNotFound)
+	require.ErrorIs(t, e.store.DeleteProgram(ctx, "2026-12-22", 1), entity.ErrConflict)
+	require.NoError(t, e.store.DeleteProgram(ctx, "2026-12-22", 2))
+
+	ps, err = e.store.ListPrograms(ctx)
+	require.NoError(t, err)
+	require.Equal(t, diary.Programs{List: []diary.Program{first}, Version: 3}, ps,
+		"the refused delete left the version unchanged")
+
+	var start string
+	var old struct {
+		Norms []diary.DayNorm `json:"norms"`
+	}
+	require.NoError(t, e.raw.QueryRow(ctx, `select to_char(start_date, 'YYYY-MM-DD'), old from program_history`).Scan(&start, &old))
+	require.Equal(t, "2026-12-22", start)
+	require.Equal(t, second.Days, old.Norms, "the deleted version is kept")
+}
+
+func TestConcurrentProgramCreatesOneWins(t *testing.T) {
+	e := newEnv(t, "t_programs_concurrent")
+	ctx := context.Background()
+	var wg sync.WaitGroup
+	errs := make([]error, 2)
+	for i, start := range []string{"2026-12-15", "2026-12-22"} {
+		wg.Go(func() { errs[i] = e.store.CreateProgram(ctx, diary.Program{StartDate: start, Days: week("160")}, 0) })
+	}
+	wg.Wait()
+
+	ok := 0
+	for _, err := range errs {
+		if err == nil {
+			ok++
+		} else {
+			require.ErrorIs(t, err, entity.ErrConflict)
+		}
+	}
+	require.Equal(t, 1, ok, "exactly one create at version 0 wins")
+	ps, err := e.store.ListPrograms(ctx)
+	require.NoError(t, err)
+	require.Len(t, ps.List, 1)
+	require.Equal(t, int64(1), ps.Version)
 }

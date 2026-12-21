@@ -41,6 +41,9 @@ func New(static fs.FS, log *slog.Logger, o Options) (http.Handler, error) {
 	gated.HandleFunc("PUT /api/entries/{date}", d.save)
 	gated.HandleFunc("GET /api/preferences", d.preferences)
 	gated.HandleFunc("PUT /api/preferences", d.savePreferences)
+	gated.HandleFunc("GET /api/programs", d.programs)
+	gated.HandleFunc("POST /api/programs", d.createProgram)
+	gated.HandleFunc("DELETE /api/programs/{start_date}", d.deleteProgram)
 	gated.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		jsonError(w, http.StatusNotFound, "not_found", "Не найдено.")
 	})

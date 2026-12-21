@@ -33,3 +33,19 @@ const qGetPreferences = `select metric_order, version from preferences where id 
 
 const qSavePreferences = `update preferences set metric_order = $1::text::jsonb, version = version + 1
 where id = 1 and version = $2 returning version`
+
+const qListPrograms = `select to_char(start_date, 'YYYY-MM-DD'), norms from programs order by start_date`
+
+const qProgramVersion = `select version from program_version where id = 1`
+
+// qBumpProgramVersion moves the programs' version on, only from the expected
+// one. The row lock it takes serialises every program write.
+const qBumpProgramVersion = `update program_version set version = version + 1 where id = 1 and version = $1 returning version`
+
+const qInsertProgram = `insert into programs (start_date, norms) values ($1::text::date, $2::text::jsonb)`
+
+// qSaveProgramHistory keeps a copy of the version about to be deleted.
+const qSaveProgramHistory = `insert into program_history (start_date, old)
+select start_date, to_jsonb(p) - 'start_date' from programs p where start_date = $1::text::date`
+
+const qDeleteProgram = `delete from programs where start_date = $1::text::date`
