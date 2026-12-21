@@ -105,9 +105,10 @@ func TestCheckMetricOrder(t *testing.T) {
 		ok    bool
 	}{
 		{name: "default", order: MetricIDs, ok: true},
-		{name: "swapped", order: []string{"tdee", "weight", "deficit", "macros", "training", "goal"}, ok: true},
-		{name: "duplicate", order: []string{"weight", "weight", "deficit", "macros", "training", "goal"}},
-		{name: "unknown", order: []string{"x", "tdee", "deficit", "macros", "training", "goal"}},
+		{name: "swapped", order: []string{"tdee", "weight", "deficit", "macros", "training", "pfc", "goal"}, ok: true},
+		{name: "duplicate", order: []string{"weight", "weight", "deficit", "macros", "training", "goal", "pfc"}},
+		{name: "unknown", order: []string{"x", "tdee", "deficit", "macros", "training", "goal", "pfc"}},
+		{name: "without pfc", order: []string{"weight", "tdee", "deficit", "macros", "training", "goal"}},
 		{name: "short", order: []string{"weight"}},
 		{name: "nil"},
 	}

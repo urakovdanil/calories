@@ -103,8 +103,8 @@ func TestPreferences(t *testing.T) {
 		want   diary.Preferences
 	}{
 		{name: "valid order as stored",
-			stored: diary.Preferences{MetricOrder: []string{"goal", "tdee", "deficit", "macros", "training", "weight"}, Version: 3},
-			want:   diary.Preferences{MetricOrder: []string{"goal", "tdee", "deficit", "macros", "training", "weight"}, Version: 3}},
+			stored: diary.Preferences{MetricOrder: []string{"goal", "pfc", "tdee", "deficit", "macros", "training", "weight"}, Version: 3},
+			want:   diary.Preferences{MetricOrder: []string{"goal", "pfc", "tdee", "deficit", "macros", "training", "weight"}, Version: 3}},
 		{name: "broken order falls back to the default, keeping the version",
 			stored: diary.Preferences{MetricOrder: []string{"weight"}, Version: 3},
 			want:   diary.Preferences{MetricOrder: diary.MetricIDs, Version: 3}},
@@ -125,7 +125,7 @@ func TestPreferences(t *testing.T) {
 
 func TestSavePreferences(t *testing.T) {
 	t.Parallel()
-	order := []string{"tdee", "weight", "deficit", "macros", "training", "goal"}
+	order := []string{"tdee", "weight", "deficit", "macros", "training", "goal", "pfc"}
 	t.Run("saved", func(t *testing.T) {
 		t.Parallel()
 		st := mocks.NewIStore(t)

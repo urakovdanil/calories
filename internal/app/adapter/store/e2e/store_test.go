@@ -80,7 +80,7 @@ func TestMigrationsSecureEveryTable(t *testing.T) {
 
 	var version int
 	require.NoError(t, e.raw.QueryRow(ctx, `select max(version) from migrations`).Scan(&version))
-	require.Equal(t, 2, version)
+	require.Equal(t, 3, version)
 }
 
 func TestConstraintsRefuseBadRows(t *testing.T) {
@@ -209,7 +209,7 @@ func TestPreferences(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, diary.Preferences{MetricOrder: diary.MetricIDs, Version: 0}, p)
 
-	order := []string{"goal", "tdee", "deficit", "macros", "training", "weight"}
+	order := []string{"goal", "pfc", "tdee", "deficit", "macros", "training", "weight"}
 	v, err := e.store.SavePreferences(ctx, order, 0)
 	require.NoError(t, err)
 	require.Equal(t, int64(1), v)

@@ -304,7 +304,7 @@ function chartWindow(name, points, redraw) {
 (function (root) {
   'use strict';
   const DAY = 86400000, GOAL = 97;
-  const DEFAULT_ORDER = ['weight', 'tdee', 'deficit', 'macros', 'training', 'goal'];
+  const DEFAULT_ORDER = ['weight', 'tdee', 'deficit', 'macros', 'training', 'goal', 'pfc'];
   let order = DEFAULT_ORDER.slice(), layoutVersion = null, loaded = false, saving = false, dragged = null;
   function swapOrder(current, from, to) {
     const result = current.slice(), a = result.indexOf(from), b = result.indexOf(to);
@@ -409,6 +409,20 @@ function chartWindow(name, points, redraw) {
   }
   /* Weight pace: the least-squares slope over the 28 days ending at the latest weigh-in, given at
      least 10 weigh-ins spread over at least 14 days. */
+  /* Recommended БЖУ from the TDEE estimate: protein 2.0 and fat 0.8 g per kg of trend weight, carbs the
+     calories left (4/9/4 kcal per g), for maintenance and each weekly loss rate (share of body weight;
+     deficit = rate × weight × 7700 / 7). Null until the TDEE is shown. */
+  const PROTEIN_PER_KG = 2, FAT_PER_KG = 0.8, LOSS_RATES = [0, 0.005, 0.0075, 0.01];
+  function recommendPfc(energy, weight) {
+    if (!energy || !energy.ready || energy.tdee === null || !(weight > 0)) return null;
+    const grams = n => Math.round(n / 5) * 5;
+    const protein = grams(PROTEIN_PER_KG * weight), fat = grams(FAT_PER_KG * weight);
+    const options = LOSS_RATES.map(rate => {
+      const calories = energy.tdee - rate * weight * KCAL_PER_KG / 7, carbs = (calories - 4 * protein - 9 * fat) / 4;
+      return {rate, perWeek: rate * weight, calories, carbs: carbs >= 0 ? grams(carbs) : null};
+    });
+    return {weight, protein, fat, options, carbsMargin: energy.margin / 4};
+  }
   const PACE_DAYS = 28, PACE_MIN_WEIGHINS = 10, PACE_MIN_SPAN = 14;
   function estimatePace(rows) {
     const weighed = rows.filter(hasWeight);
@@ -440,7 +454,8 @@ function chartWindow(name, points, redraw) {
       if (!weeks.has(monday)) weeks.set(monday, []);
       weeks.get(monday).push(row);
     }
-    return {energy: estimateEnergy(rows), pace: estimatePace(rows), rows, first, last, span, known, latestMean, previousMean, counts,
+    const energy = estimateEnergy(rows);
+    return {energy, pfc: recommendPfc(energy, root.WeightChart.prepare(rows).at(-1)?.trend), pace: estimatePace(rows), rows, first, last, span, known, latestMean, previousMean, counts,
       weekDelta: latestMean !== null && previousMean !== null ? latestMean - previousMean : null,
       remaining: numeric(last.weight) ? Math.max(0, Number(last.weight) - GOAL) : null,
       calories: mean(known, 'calories'), protein: mean(known, 'protein'), fat: mean(known, 'fat'), carbs: mean(known, 'carbs'), steps: mean(rows, 'steps'),
@@ -539,6 +554,14 @@ function chartWindow(name, points, redraw) {
       ['Окно расчёта', energyPeriod]
     ], 'Оценка фактического энергетического баланса за 56 дней. При росте тренда веса показывается профицит; если интервал «±» захватывает ноль — равновесие. Это не рекомендуемое ограничение калорий; целевая калорийность не изменяется автоматически.');
     else card('deficit', deficitTitle, 'Появится вместе с оценкой TDEE', [], null, true);
+    const pfc = data.pfc;
+    if (pfc) card('pfc', 'Рекомендуемое БЖУ', `Б ${num(pfc.protein, 0)} · Ж ${num(pfc.fat, 0)} г`, [
+      ...pfc.options.map(o => [o.rate ? `−${(o.rate * 100).toLocaleString('ru-RU', {maximumFractionDigits: 2})}% веса в нед. (−${num(o.perWeek, 2)} кг)` : 'Поддержание веса',
+        `${kcal(o.calories)} ккал · У ${o.carbs === null ? '— (не хватает калорий)' : num(o.carbs, 0) + ' г'}`]),
+      ['Погрешность TDEE', `± ${num(Math.ceil(energy.margin / 10) * 10, 0)} ккал → У ± ${num(Math.ceil(pfc.carbsMargin / 5) * 5, 0)} г`],
+      ['Расчётный вес (тренд)', `${num(pfc.weight)} кг`]
+    ], 'Белки — 2,0 г и жиры — 0,8 г на кг трендового веса, одинаковые при любом темпе; углеводы — оставшиеся калории (Б и У — 4 ккал/г, Ж — 9). Калории = TDEE − темп × вес × 7700 / 7. Ориентиры обзоров для снижения веса при силовых тренировках: белок 1,8–2,7 г/кг, темп 0,5–1% веса в неделю; при более медленном темпе лучше сохраняются мышцы. Это расчёт, а не назначение: программа тренера не меняется.');
+    else card('pfc', 'Рекомендуемое БЖУ', 'Появится вместе с оценкой TDEE', [], null, true);
     card('macros', 'Фактическое БЖУ', `${num(data.protein, 0)} / ${num(data.fat, 0)} / ${num(data.carbs, 0)} г`, [
       ['Белки, среднее', `${num(data.protein)} г/день`],
       ['Жиры, среднее', `${num(data.fat)} г/день`],
@@ -565,5 +588,5 @@ function chartWindow(name, points, redraw) {
     }
   }
   root.KeyMetrics = {calculate, draw, initLayout};
-  if (typeof module !== 'undefined') module.exports.KeyMetrics = {calculate, swapOrder, estimateEnergy, estimatePace, fitLine};
+  if (typeof module !== 'undefined') module.exports.KeyMetrics = {calculate, swapOrder, estimateEnergy, estimatePace, fitLine, recommendPfc};
 })(globalThis);

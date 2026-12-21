@@ -3,7 +3,7 @@ package diary
 import "calorie_tracker/internal/app/entity"
 
 // MetricIDs are the key-metric tiles, in their default order.
-var MetricIDs = []string{"weight", "tdee", "deficit", "macros", "training", "goal"}
+var MetricIDs = []string{"weight", "tdee", "deficit", "macros", "training", "goal", "pfc"}
 
 // Preferences is the saved tile order and its version.
 type Preferences struct {
