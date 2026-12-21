@@ -4,9 +4,10 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Мой дневник · Питание и активность</title>
 <link rel="stylesheet" href="/app.css">
+<script src="/theme.js"></script>
 </head>
 <body><main>
-<header><h1>Питание и активность</h1><form method="post" action="/logout"><button type="submit">Выйти</button></form></header>
+<header><h1>Питание и активность</h1><div class="header-actions"><button id="theme-switch" class="theme-switch" type="button" role="switch" aria-checked="false"><span class="track" aria-hidden="true"></span>Тёмная тема</button><form method="post" action="/logout"><button type="submit">Выйти</button></form></div></header>
 <section class="today" aria-labelledby="today-title">
 <div class="today-head"><div><h2 id="today-title">Сегодня</h2><p id="today-state" class="meta"></p></div><button type="button" id="today-fill" class="primary" hidden>Заполнить сегодня</button></div>
 <dl id="today-stats" class="today-stats"></dl>

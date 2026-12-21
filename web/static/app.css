@@ -14,10 +14,14 @@
   /* Rounded numerals where a number is the content; falls back to the system face. */
   --num:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;
 }
+/* A choice from the theme switch overrides the system setting; light-dark() follows it. */
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
 main{max-width:1180px;margin:auto;padding:28px 24px 60px}
-header{display:flex;justify-content:space-between;gap:20px;align-items:center;margin-bottom:22px}
+header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-bottom:22px}
+.header-actions{display:flex;align-items:center;gap:16px}
 h1{font-size:22px;letter-spacing:-.02em;margin:0}
 h2{font-size:20px;margin:0 0 6px}
 h3{font-size:17px;margin:28px 0 6px}
@@ -38,7 +42,15 @@ button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{o
 button:disabled{opacity:.55;cursor:wait}
 .primary{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:600}
 a{color:var(--accent)}
-@media(prefers-reduced-motion:no-preference){button{transition:border-color .15s}}
+@media(prefers-reduced-motion:no-preference){button{transition:border-color .15s}.theme-switch .track,.theme-switch .track::after{transition:background-color .15s,transform .15s}}
+
+/* Theme switch: a track and thumb; on = dark. */
+.theme-switch{display:inline-flex;align-items:center;gap:10px;background:none;border:0;border-radius:6px;padding:6px 2px;color:var(--muted)}
+.theme-switch:hover{color:var(--text)}
+.theme-switch .track{position:relative;flex:none;width:36px;height:20px;border-radius:10px;background:var(--muted)}
+.theme-switch .track::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--card)}
+.theme-switch[aria-checked=true] .track{background:var(--accent)}
+.theme-switch[aria-checked=true] .track::after{transform:translateX(16px);background:var(--on)}
 
 /* Today strip: the first thing on the page, unboxed so it reads apart from the panels below. */
 .today{margin-bottom:26px}

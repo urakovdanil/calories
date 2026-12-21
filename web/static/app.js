@@ -132,6 +132,13 @@ function drawCharts(){WeightChart.draw(records);ActivityCharts.draw(records);Key
 const tabs=[document.getElementById('diary-tab'),document.getElementById('info-tab'),document.getElementById('metrics-tab')];
 function selectTab(tab){for(const item of tabs){const active=item===tab;item.setAttribute('aria-selected',String(active));item.tabIndex=active?0:-1;document.getElementById(item.getAttribute('aria-controls')).hidden=!active;}drawCharts();}
 for(const tab of tabs){tab.onclick=()=>selectTab(tab);tab.onkeydown=event=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){event.preventDefault();const next=event.key==='Home'?tabs[0]:event.key==='End'?tabs.at(-1):tabs[(tabs.indexOf(tab)+(event.key==='ArrowRight'?1:tabs.length-1))%tabs.length];selectTab(next);next.focus();}};}
+/* Theme switch: shows the theme in effect (saved choice, else the system's); a click saves the other one. */
+const themeSwitch=document.getElementById('theme-switch'), systemDark=matchMedia('(prefers-color-scheme: dark)');
+const darkTheme=()=>(document.documentElement.dataset.theme||(systemDark.matches?'dark':'light'))==='dark';
+const syncTheme=()=>themeSwitch.setAttribute('aria-checked',String(darkTheme()));
+themeSwitch.onclick=()=>{const next=darkTheme()?'light':'dark';document.documentElement.dataset.theme=next;try{localStorage.setItem('theme',next);}catch{}syncTheme();};
+systemDark.addEventListener('change',syncTheme);
+syncTheme();
 new ResizeObserver(()=>drawCharts()).observe(document.getElementById('weight-plot'));
 KeyMetrics.initLayout();
 refresh({initial:true});
